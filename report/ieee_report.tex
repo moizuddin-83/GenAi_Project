@@ -1,0 +1,294 @@
+% DS462 Track 1 - Academic Research Copilot. IEEE conference format, 4-6 pages.
+% Build on Overleaf: upload this folder (ieee_report.tex, architecture.tex, refs.bib, tables/, figures/).
+% Tables and figures are generated from a finished run:  python report/make_tables.py <outputs folder>
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,booktabs,amsmath,array,cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{figures/}}
+
+\begin{document}
+\title{Academic Research Copilot: Section-Aware Cited RAG and QLoRA Adaptation over arXiv Papers}
+\author{\IEEEauthorblockN{Saad Mirza}
+\IEEEauthorblockA{Reg.\ No.\ 2023498\\DS462 Generative AI with LLMs\\GIK Institute}
+\and
+\IEEEauthorblockN{Mian Moiz Ud Din}
+\IEEEauthorblockA{Reg.\ No.\ 2023315\\DS462 Generative AI with LLMs\\GIK Institute}
+\and
+\IEEEauthorblockN{Hassan Khalid}
+\IEEEauthorblockA{Reg.\ No.\ 2023435\\DS462 Generative AI with LLMs\\GIK Institute}}
+\maketitle
+
+\begin{abstract}
+A useful literature assistant has to say where a claim comes from, not only what it is. We build an Academic
+Research Copilot over 40 open-access arXiv papers on retrieval augmentation and parameter-efficient adaptation of
+LLMs. Phase~1 implements three Transformer variants from scratch in PyTorch: an encoder topic classifier (accuracy
+0.833 against a 0.348 majority baseline), a decoder language model (test perplexity 161.8) and an encoder--decoder
+TL;DR generator, which stays below a lead-1 baseline (ROUGE-L 0.209 vs.\ 0.229). Phase~2 is a section-aware
+retrieval-augmented generation (RAG) pipeline: PDFs are parsed into canonical sections, searched with a hybrid of
+dense (bge-small) and BM25 retrieval, routed by paper name and section intent, and answered by
+Qwen2.5-1.5B-Instruct with \texttt{[PaperID, Section]} citations behind a calibrated similarity fallback. The best
+retriever finds a gold section in the top five for 93.3\% of answerable benchmark questions. Phase~3 fine-tunes the
+generator with 4-bit QLoRA on 599 teacher-drafted and filtered instruction examples. On our 46-question benchmark,
+citation-format compliance rises from 0.565 to 0.978, section-level citation precision from 0.427 to 0.662 and
+claim support from 0.494 to 0.789, at the cost of one additional false refusal.
+\end{abstract}
+
+\section{Introduction}
+Students and researchers who read a new field spend much of their time locating specific facts: which baselines a
+paper compares against, what it reports on a benchmark, which limitations it admits. A general chatbot can answer
+such questions fluently but often from memory, and a citation to a whole paper is too coarse to check. We
+therefore target answers in which every sentence carries a citation to a paper \emph{and} a section, for example
+\texttt{[2106.09685, Method]}, so that a reader can open the paper at the right place and verify the claim.
+
+Our corpus is 40 arXiv papers on retrieval-augmented language models, dense retrieval, embeddings and
+parameter-efficient fine-tuning. Small open models are the setting of interest: the generator has 1.5B parameters
+and every experiment runs on a free Kaggle GPU (2$\times$Tesla T4). Our contributions are:
+\begin{itemize}
+\item three Transformer variants written from scratch, with unit tests showing that padding and causal masks
+      prevent information leakage;
+\item a section-aware hybrid retriever with paper routing and a section-intent boost, ablated on a benchmark whose
+      gold evidence is matched verbatim to chunks;
+\item grounded generation with a calibrated fallback threshold, citation validation and a claim-level verifier;
+\item a QLoRA adaptation of the generator on 599 filtered instruction examples, evaluated with exactly the same
+      pipeline and benchmark as the base model.
+\end{itemize}
+
+\section{Related Work}
+The Transformer~\cite{vaswani2017attention} and its encoder-only~\cite{devlin2018bert,liu2019roberta} and
+decoder-only variants are the basis of Phase~1. Retrieval-augmented generation conditions a generator on retrieved
+passages: RAG~\cite{lewis2020retrievalaugmented} and REALM~\cite{guu2020realm} train retriever and generator
+jointly, Fusion-in-Decoder~\cite{izacard2020leveraging} reads many passages at once, RETRO~\cite{borgeaud2021improving}
+retrieves from a trillion-token database, and Self-RAG~\cite{asai2023selfrag} teaches the model to decide when to
+retrieve and to critique its own output. Dense retrievers such as DPR~\cite{karpukhin2020dense} and embedding models
+such as Sentence-BERT~\cite{reimers2019sentencebert}, E5~\cite{wang2022text} and BGE~\cite{xiao2023cpack} are usually
+served with FAISS~\cite{johnson2017billionscale}; the BEIR benchmark~\cite{thakur2021beir} showed that BM25 remains a
+strong baseline out of domain, which our ablation confirms. Liu et~al.~\cite{liu2023lost} show that models use
+evidence in the middle of a long context poorly, one reason we keep the context to five excerpts.
+
+For adaptation, adapters~\cite{houlsby2019parameterefficient}, prefix tuning~\cite{li2021prefixtuning} and prompt
+tuning~\cite{lester2021the} train a small number of new parameters, LoRA~\cite{hu2021lora} learns a low-rank update
+$\Delta W = BA$ that can be merged into the frozen weights, and QLoRA~\cite{dettmers2023qlora} trains LoRA on a
+4-bit NF4-quantized base model. Training data drafted by a stronger model follows the idea of
+Self-Instruct~\cite{wang2022selfinstruct}, and our LLM judge follows Zheng et~al.~\cite{zheng2023judging}, whose
+reported position and verbosity biases are why we also use a non-LLM claim verifier.
+
+\section{System Overview}
+\begin{figure*}[t]
+\centering
+\input{architecture}
+\caption{End-to-end architecture. Solid arrows: inference path; dashed: Phase 3 training path.}
+\label{fig:arch}
+\end{figure*}
+Fig.~\ref{fig:arch} shows the system. Offline, the 40 PDFs are downloaded through the arXiv API, parsed into
+canonical sections and split into section-bounded chunks, which are embedded into a FAISS index and a BM25 index.
+At query time, the question is first routed: a paper name or alias (``QLoRA'', ``DPR'') restricts retrieval to that
+paper, and intent words (``baselines'', ``limitations'') boost the matching section. Dense and BM25 rankings are
+fused, and if the best cosine similarity is below a calibrated threshold~$\tau$ the system answers
+``Insufficient evidence'' without calling the LLM. Otherwise the top five excerpts, each headed by its
+\texttt{[PaperID, Section]} tag, are passed to Qwen2.5-1.5B-Instruct (with or without the Phase~3 adapter). The
+answer's citations are checked against the retrieved excerpts and every claim is verified before it is shown.
+
+\section{Phase 1: Transformers from Scratch}
+All three models share one module (\texttt{layers.py}) written without \texttt{nn.Transformer}: a word-level
+tokenizer built on the training data, token embeddings scaled by $\sqrt{d_{model}}$, sinusoidal positional
+encodings, scaled dot-product attention $\mathrm{softmax}(QK^\top/\sqrt{d_k} + M)V$, multi-head attention with four
+heads, and pre-LayerNorm residual blocks with a position-wise feed-forward network. The additive mask $M$ is
+$-\infty$ where attention is forbidden. The padding mask hides padded keys; the causal mask hides every future
+position; the seq2seq decoder uses both, plus cross-attention over the encoder output with the source padding
+mask. A unit test (\texttt{test\_masks.py}) changes future tokens and padding tokens and checks that the outputs at
+earlier positions do not change.
+
+\textbf{Encoder-only} (2 layers, $d_{model}$=128, 1.94M parameters) classifies arXiv abstracts into NLP, CV and ML
+(primary categories cs.CL, cs.CV, cs.LG). \textbf{Decoder-only} (4 layers, $d_{model}$=256, context 128,
+6.23M parameters) is a next-token language model on the same abstracts. \textbf{Encoder--decoder} (3+3 layers,
+$d_{model}$=256, 7.63M parameters) generates a one-sentence TL;DR from a paper abstract on SciTLDR-A (about 2k
+training pairs, 300 test abstracts). All models are trained with AdamW, warm-up, gradient clipping and early
+stopping, and the checkpoint with the lowest validation loss is the one evaluated. Fig.~\ref{fig:phase1} shows how
+differently they behave: the small encoder overfits fast (validation loss is lowest at epoch 3 and rises
+afterwards, so training stops at epoch 8), the seq2seq model flattens after epoch 13, and the decoder is still
+improving slowly at epoch 20.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{encoder_loss.png}\\[1mm]
+\includegraphics[width=\linewidth]{decoder_loss.png}\\[1mm]
+\includegraphics[width=\linewidth]{seq2seq_loss.png}
+\caption{Phase 1 loss curves (left: per-step training loss; right: train/validation loss per epoch).
+Top to bottom: encoder classifier, decoder LM, encoder--decoder summarizer.}
+\label{fig:phase1}
+\end{figure}
+\input{tables/phase1}
+
+Table~\ref{tab:phase1} gives the test results. The classifier reaches 0.833 accuracy (macro-F1 0.830). Computer
+vision abstracts are the easiest (F1 0.90); most errors are between NLP and ML, which share vocabulary: 11 ML
+abstracts are labelled NLP and 9 NLP abstracts ML. The decoder's test perplexity of 161.8 is far below the
+12{,}000 of a uniform guess over its vocabulary, and its continuations have the register of an abstract
+(``in this paper, we propose a novel approach to\ldots'') but drift in meaning after a clause and confuse terms,
+e.g.\ ``convolutional neural networks (gans)''. The TL;DR model does \emph{not} beat the lead-1 baseline (ROUGE-L
+0.209 vs.\ 0.229): with about 2k pairs and a word-level vocabulary it learns the style of a TL;DR but often
+repeats phrases and keeps less of the key content than the abstract's first sentence. We report this negative
+result as it is.
+
+\section{Phase 2: Section-Aware Retrieval-Augmented Generation}
+\subsection{Ingestion and chunking}
+PDFs are parsed with PyMuPDF. Headings are detected from font size and weight (a text-only rule is used for the one
+paper whose fonts are not informative) and mapped to eight canonical sections: Abstract, Introduction, Related
+Work, Method, Results, Discussion, Conclusion and Appendix. Front matter, references and acknowledgments are not
+indexed. A sentence-aware chunker cuts each section into chunks of about 200 words with 40 words of overlap and
+never crosses a section boundary, giving 2{,}734 chunks. Every chunk keeps its paper ID, short name, canonical and
+raw section title and page span, which is what the citation tags are built from. For the ablation we also index
+120- and 320-word chunks.
+
+\subsection{Retrieval}
+Dense retrieval uses bge-small-en-v1.5 [CLS] embeddings in a FAISS \texttt{IndexFlatIP} (cosine similarity on
+normalized vectors). BM25 is implemented from scratch. The two rankings are fused with reciprocal rank fusion,
+$\mathrm{RRF}(d) = 1/(k + r_{\mathrm{dense}}(d)) + 1/(k + r_{\mathrm{BM25}}(d))$ with $k=60$. Paper routing matches
+names and aliases from our curated paper list and restricts the candidates to the named papers; section intent maps
+words such as ``baselines'' to Results and ``limitations'' to Discussion and multiplies those chunks' scores by
+1.25. Five excerpts are passed to the generator.
+
+\subsection{Grounded generation and guardrails}
+The system prompt tells the model to use only the excerpts, to end every sentence with a tag copied from an
+excerpt header, and to reply exactly ``Insufficient evidence: the retrieved papers do not answer this question.''
+when the excerpts do not contain the answer; a short format reminder is repeated at the end of the user turn,
+because the 1.5B model follows the most recent instruction best. Before generation, a fallback fires when the
+highest cosine similarity is below $\tau=0.64$. We calibrated $\tau$ on a separate development set of 10
+answerable and 10 unanswerable questions, whose best similarities lie in 0.66--0.93 and 0.52--0.62 respectively.
+After generation, citations to excerpts that were not retrieved are removed, and the claim verifier checks each
+sentence against its cited excerpts: a claim is supported if its embedding similarity to the best sentence window
+is at least 0.80 or at least 60\% of its content words occur there, and every number in it appears in the evidence.
+A claim that its cited paper does not support but another retrieved paper does is counted as a cross-paper
+conflation. An untagged sentence can be repaired by attaching the tag of the single excerpt that contains most of
+its words; all metrics below are computed on the \emph{raw} model output, before any repair.
+
+\subsection{Benchmark}
+We wrote 46 questions: 36 single-paper questions about methods, results and limitations, 2 questions that need two
+papers, 2 related-work paragraphs, and 6 out-of-scope questions (e.g.\ ``How many GPUs were used to train GPT-5
+according to these papers?''). Each answerable question stores verbatim evidence phrases from the paper; these are
+matched to chunk IDs for every chunking, so the same gold labels score all indexes. A section hit means a top-$k$
+excerpt comes from a gold section; a chunk hit means it contains the gold evidence.
+
+\input{tables/retrieval}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{recall_at_k.png}
+\caption{Section- and chunk-level Recall@k of the retriever variants.}
+\label{fig:recall}
+\end{figure}
+
+Table~\ref{tab:retrieval} and Fig.~\ref{fig:recall} show three findings. First, BM25 alone beats dense bge-small
+(section Recall@5 0.821 vs.\ 0.683): our questions contain method names, dataset names and numbers, which lexical
+matching handles well, as BEIR also found. Second, plain RRF (0.771) is \emph{worse} than BM25 because the weaker
+dense ranking pulls in off-topic chunks, but routing and the section boost fix this, raising the hybrid to 0.867
+section and 0.833 chunk Recall@5. Third, chunk size matters more than the embedding model: 320-word chunks give the
+best result (0.933 / 0.908, MRR 0.602), while replacing bge-small with MiniLM drops section Recall@5 to 0.683 even
+with routing. The generation experiments below use the 200-word index; the 320-word index was not re-run through
+generation. On the 46-question test, the threshold never blocked an answerable question, but it caught only 2 of
+the 6 out-of-scope questions by itself (their mean similarity was 0.668), so the model's own refusal is a
+necessary second guard.
+
+\section{Phase 3: QLoRA Adaptation}
+\textbf{Data.} A teacher model, Qwen2.5-7B-Instruct, drafted question--answer pairs from single chunks and
+related-work paragraphs from three chunks of different papers. Every example is stored in exactly the inference
+format (system prompt, retrieved excerpts that include the source, question), so the adapter learns the behaviour
+it needs at test time. Drafts were rejected for invalid JSON, meta or duplicate questions, wrong length or format,
+answers whose content is not in the source, and paragraphs with too many unsupported sentences
+(Table~\ref{tab:qlora}). Refusal examples ask about a paper whose excerpts were removed from the context, or are off
+topic; they were capped at 15\% after a first run in which 37\% refusals made the adapter refuse 22\% of answerable
+questions. To prevent test leakage, the gold chunks of all benchmark questions and their neighbours were excluded
+from drafting. The result is 599 examples (428 QA, 82 related-work, 89 refusals), split 539/60.
+
+\textbf{Manual verification.} The 60 validation examples were reviewed by hand, 20 per group member, each answer
+next to its source passage. An AI assistant pre-checked the split and suggested verdicts and corrections, which each
+reviewer confirmed against the passages. The review kept 40 examples as they were, corrected 17 and removed 3. The
+errors were instructive: 7 of the 8 related-work paragraphs needed a fix, mostly because the teacher attributed one
+paper's idea to another (for example, describing LoRA's low-rank update as DoRA's contribution), and several QA
+answers copied the paper's first person (``we'') or misread a hedge (``we did not meaningfully tune $\beta$''
+became ``DPO does not require tuning''). The adapter evaluated below was trained before this review.
+
+\textbf{Training.} The base model Qwen2.5-1.5B-Instruct is loaded in 4-bit NF4 with double quantization and fp16
+compute. LoRA adapters ($r$=16, $\alpha$=32, dropout 0.05) are placed on all attention and MLP projections,
+18.5M trainable parameters (2.04\%). We train for 2 epochs with learning rate $2\times10^{-4}$, batch size 2 and
+gradient accumulation 8 (effective batch 16), and the loss is computed on answer tokens only. Examples longer than
+2{,}048 tokens (93 of 599) are skipped, leaving 454/52 for training and validation. Training took 58 steps and
+40.2 minutes on one T4; the validation loss falls to 0.29 (Fig.~\ref{fig:qlora}).
+\input{tables/qlora}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{qlora_loss.png}
+\caption{QLoRA training and validation loss.}
+\label{fig:qlora}
+\end{figure}
+
+\section{Results: Base vs. Fine-Tuned}
+\input{tables/comparison}
+Both systems use the same retriever, prompt, threshold and benchmark; only the adapter differs
+(Table~\ref{tab:ablation}). The clearest gain is in format: the base model ends its sentences with valid tags in
+56.5\% of answers and 48.7\% of its answers need post-hoc repair, while the adapted model complies in 97.8\% and
+never needs repair. Citations also become more precise: section-level precision rises from 0.427 to 0.662 and
+paper-level precision from 0.872 to 1.000. The claim verifier finds 78.9\% of the adapted model's claims supported
+by their cited excerpts, against 49.4\% for the base model, and cross-paper conflation drops to zero. The adapter
+refuses all six out-of-scope questions (base: 5 of 6) and is faster (1.45 vs.\ 2.07 s per query) because its
+answers are shorter. ROUGE-L and BERTScore improve slightly (0.343$\rightarrow$0.380, 0.807$\rightarrow$0.824).
+
+Two results go the other way. The adapter wrongly refuses 2 of 40 answerable questions (base: 1). And the
+Qwen2.5-7B judge rates the base model slightly higher on faithfulness (4.49 vs.\ 4.32 out of 5). The verifier and
+the judge measure different things: the verifier checks each sentence against the excerpt it cites, while the
+judge reads the whole answer against all excerpts and does not penalize a missing or wrong section tag. Longer base
+answers that mention more correct facts can therefore score well with the judge even when half of their sentences
+are uncited. We consider the verifier the more relevant measure for a citation tool, but the judge's small
+preference is a reminder that the adapter's answers are also more conservative.
+
+\section{Error Analysis}
+We inspected every failure collected automatically for both models; four cases illustrate the main causes.
+
+\textbf{False refusal after correct retrieval (adapter).} For ``How large is the retrieval database used by
+RETRO?'' and ``What biases of LLM-as-a-judge does the MT-Bench paper identify?'' the retriever returned excerpts
+from the right paper with high similarity (0.78 and 0.81), yet the adapter answered ``Insufficient evidence''. In
+the live demo it also refused ``What limitations does the Self-RAG paper acknowledge?'', which the base model
+answered. The adapter tends to refuse when the answer is spread across excerpts rather than stated in one
+sentence. A cause in the data is that 33 of the 54 missing-paper refusal examples were built with no excerpts at
+all, so they teach refusal without teaching \emph{when} evidence is insufficient. Refusal examples with near-miss
+excerpts would be a better signal.
+
+\textbf{Missed refusal (base).} For the out-of-scope GPT-5 question the best similarity was 0.685, above $\tau$,
+because GPTQ and FAISS chunks mention GPUs and training. The base model then stitched together unrelated numbers
+(``GPTQ was trained on 5 GPUs''), each with a real citation. The adapter refused correctly. A similarity threshold
+alone cannot separate in-domain vocabulary from an answerable question.
+
+\textbf{Wrong section from a retrieval miss.} For ``Does LoRA add inference latency compared with adapter
+layers?'' the gold evidence is in LoRA's Abstract and Introduction, but the five retrieved chunks were from Method
+and Appendix. Both models therefore cite sections that only partly support the claim, and the adapter's answer
+(``Adapter layers introduce additional latency'') answers only half of the question. Here the generator is limited
+by retrieval; the 320-word index, which retrieves a gold section for 93\% of questions, may fix it.
+
+\textbf{Format failures of the base model.} In 20 of the 46 answers the base model ignored the tag format, for
+example writing LoRA's update $W_0 + BA$ in LaTeX with no citation at all, or opening with a tag and then copying a
+paragraph verbatim. These answers are often correct but cannot be checked; this is the behaviour the adapter fixes.
+
+\section{Limitations and Ethics}
+The corpus has only 40 papers and the benchmark only 46 questions, which we wrote ourselves, and every number comes
+from a single run without repeated seeds, so differences of a few points are not significant. The teacher and the
+judge belong to the same model family as the generator, which may favour its style. PDF parsing loses tables and
+equations and sometimes mislabels a section (one paper fell back to text-only heading detection). The adapter was
+trained before the manual review of the validation split. All papers are open-access arXiv preprints used for
+research and teaching; the system cites them and refuses questions outside the corpus, including medical and
+personal-advice questions, but it is a reading aid and does not replace reading the paper.
+
+\section{Conclusion}
+A 1.5B open model becomes a usable citation assistant when retrieval is section-aware and the generator is adapted
+to the citation format: with 599 filtered examples and 40 minutes of QLoRA training, format compliance reached
+97.8\% and verified claim support rose from 49\% to 79\%. The remaining failures are mostly conservative refusals
+and retrieval misses. Next steps are to use the 320-word index for generation, to retrain the adapter on the
+reviewed validation split with harder refusal examples, and to verify claims during generation rather than after
+it.
+
+\section*{Acknowledgment}
+We used an AI assistant (Claude) for coding support, for the pre-check of the validation split and for drafting
+text; all experiments were run and all results checked by the authors.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

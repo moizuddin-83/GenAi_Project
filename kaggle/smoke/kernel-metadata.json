@@ -1,0 +1,15 @@
+{
+ "id": "izmo2004/ds462-research-copilot-smoke",
+ "title": "DS462 Research Copilot Smoke",
+ "code_file": "research_copilot.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": "true",
+ "enable_gpu": "true",
+ "enable_tpu": "false",
+ "enable_internet": "true",
+ "dataset_sources": [],
+ "competition_sources": [],
+ "kernel_sources": [],
+ "model_sources": []
+}

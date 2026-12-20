@@ -1,0 +1,32 @@
+{
+  "threshold": 0.64,
+  "dev_balanced_accuracy": 1.0,
+  "dev_answerable_conf": [
+    0.662,
+    0.82,
+    0.792,
+    0.933,
+    0.86,
+    0.893,
+    0.864,
+    0.797,
+    0.877,
+    0.832
+  ],
+  "dev_unanswerable_conf": [
+    0.549,
+    0.586,
+    0.548,
+    0.518,
+    0.602,
+    0.544,
+    0.608,
+    0.618,
+    0.615,
+    0.537
+  ],
+  "test_false_fallback_rate": 0.0,
+  "test_correct_fallback_rate": 0.3333333333333333,
+  "test_answerable_conf_mean": 0.8252654165029526,
+  "test_unanswerable_conf_mean": 0.6675472358862559
+}

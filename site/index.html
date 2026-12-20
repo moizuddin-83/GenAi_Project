@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Copilot</title>
+<meta name="claude:search" content="A dark, interactive project page for a research assistant that answers questions about 40 AI papers and cites the paper and section behind every sentence. Visitors pick a question and watch a 3D constellation of 2,734 paper passages light up with the evidence, compare a base model with a QLoRA fine-tuned one, and play with attention masks, a refusal threshold and benchmark bars. Like an interactive paper demo or project landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#0a2540;--abyss:#071b30;--sky:#8fd3ff;--pink:#ff5c8a;--ink:#0a2540;--mute:rgba(255,255,255,.72);--line:rgba(143,211,255,.2);--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;--sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--sea);scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--sea);color:#fff;font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+h1,h2,h3{margin:0;font-weight:300;line-height:1.05;letter-spacing:-.01em}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.scroll{overflow-x:auto}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;justify-content:space-between;height:60px;padding:0 max(5vw,16px);background:rgba(10,37,64,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:17px;flex:none}
+.brand svg{width:26px;height:26px}
+.nav nav{display:flex;gap:4px}
+.nav nav a{flex:none;text-decoration:none;padding:10px 12px;border-radius:999px;color:var(--mute);font-size:15px;transition:color .2s,background .2s}
+.nav nav a:hover{color:#fff;background:rgba(143,211,255,.1)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-areas:"head stage" "ctrl stage";column-gap:clamp(20px,3vw,48px);padding:clamp(24px,4vw,56px) 0 clamp(40px,5vw,72px) max(5vw,16px);background:radial-gradient(120% 90% at 78% 30%,#12345a 0%,var(--sea) 55%,var(--abyss) 100%)}
+.head{grid-area:head;padding-top:clamp(8px,3vh,40px)}
+.ctrl{grid-area:ctrl;padding-bottom:8px}
+#stage{grid-area:stage;position:sticky;top:60px;height:calc(100vh - 60px);min-height:520px;align-self:start;overflow:hidden;touch-action:pan-y}
+.course{color:var(--sky);font-size:15px;margin-bottom:18px}
+h1{font-size:clamp(34px,4.4vw,56px);font-weight:300}
+.lede{margin-top:18px;max-width:34em;font-size:17px;color:var(--mute)}
+.lede b{color:#fff;font-weight:500}
+.label{font-size:15px;font-weight:500;color:var(--sky);margin:30px 0 12px}
+.qs{display:flex;flex-wrap:wrap;gap:8px}
+.q{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;max-width:100%;min-height:44px;padding:9px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(143,211,255,.06);cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.q small{font-size:13px;color:var(--sky)}
+.q span{font-size:15px;line-height:1.3}
+.q:hover{background:rgba(143,211,255,.14);transform:translateY(-1px)}
+.q[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+.q[aria-pressed=true] small{color:#c2185b}
+.model{display:inline-flex;margin-top:22px;padding:4px;border-radius:999px;background:rgba(143,211,255,.1);border:1px solid var(--line)}
+.model button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--mute);font-weight:500;transition:background .25s,color .25s}
+.model button[aria-selected=true]{background:var(--pink);color:#fff}
+.model button:first-child[aria-selected=true]{background:#fff;color:var(--ink)}
+
+.card{position:relative;border-radius:20px;background-color:rgba(7,27,48,.72);background-image:radial-gradient(420px circle at var(--mx,-100px) var(--my,-100px),rgba(143,211,255,.12),transparent 60%);border:1px solid var(--line)}
+.answer{margin-top:16px;padding:20px clamp(16px,2vw,24px) 18px}
+.meter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center}
+.meter b{font-size:30px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
+.mtrack{position:relative;height:8px;border-radius:9px;background:rgba(143,211,255,.14)}
+.mfill{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--sky);transition:width .7s cubic-bezier(.2,.8,.2,1),background .3s}
+.mfill.low{background:rgba(255,255,255,.35)}
+.tau{position:absolute;top:-7px;bottom:-7px;width:2px;background:var(--pink)}
+.tau::after{content:"threshold 0.64";position:absolute;top:-21px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;color:var(--pink)}
+#mtext{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.ans{margin-top:16px;font-size:16.5px;line-height:1.6}
+.ans.refuse{color:var(--sky);font-style:italic}
+.w{display:inline;animation:w .45s both}
+@keyframes w{from{opacity:0}}
+.cite{display:inline-block;font:500 13px/1.2 var(--mono);padding:3px 7px;margin:1px 2px;border-radius:7px;border:1px solid rgba(255,92,138,.55);background:rgba(255,92,138,.12);color:#ffd3df;cursor:pointer;vertical-align:1px;transition:background .2s}
+.cite:hover,.cite.on{background:var(--pink);color:#fff}
+.verdict{margin-top:14px;font-size:14px;color:var(--mute);padding-top:12px;border-top:1px solid var(--line)}
+.verdict b{color:#fff;font-weight:600}
+.ev{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:4px}
+.ev li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:7px 10px;border-radius:10px;font-size:14px;cursor:default;transition:background .2s}
+.ev li:hover,.ev li.on{background:rgba(255,92,138,.14)}
+.ev .src{font:13px var(--mono);color:#ffd3df}
+.ev .hd{grid-column:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .sim{grid-row:1/3;grid-column:2;font-variant-numeric:tabular-nums;font-weight:600}
+.ev .sim i{display:block;height:3px;margin-top:4px;border-radius:3px;background:var(--sky)}
+.ev.dim .src{color:var(--mute)}
+.evh{margin-top:14px;font-size:13px;color:var(--sky)}
+.note{margin-top:12px;font-size:13px;color:var(--mute)}
+
+#gl{display:block;width:100%;height:100%;cursor:grab}
+#gl:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;will-change:transform;transition:opacity .35s}
+.lb.reg{font-size:15px;font-weight:300;color:rgba(255,255,255,.55);letter-spacing:.01em}
+.lb.evl{padding:3px 8px;border-radius:8px;background:rgba(7,27,48,.82);border:1px solid rgba(255,92,138,.6);font:500 13px var(--mono);color:#fff}
+.lb.evl.dash{border-style:dashed;border-color:rgba(143,211,255,.5);color:var(--mute)}
+.lb.pp{font-weight:600;color:#fff;text-shadow:0 1px 8px #000}
+#tip{position:absolute;left:0;top:0;pointer-events:none;padding:8px 12px;border-radius:10px;background:#fff;color:var(--ink);font-size:14px;line-height:1.35;opacity:0;transition:opacity .15s;white-space:nowrap}
+#tip small{display:block;color:#4a6078;font-size:13px}
+.sui{position:absolute;left:clamp(12px,2vw,24px);right:clamp(12px,2vw,24px);bottom:clamp(12px,2vw,24px);display:flex;flex-wrap:wrap;gap:10px;align-items:center;pointer-events:none}
+.sui>*{pointer-events:auto}
+#find{width:min(240px,100%);min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(7,27,48,.85);color:#fff;font:16px var(--sans)}
+#find::placeholder{color:rgba(255,255,255,.5)}
+.hint{font-size:13px;color:rgba(255,255,255,.6)}
+#paper{position:absolute;top:clamp(12px,2vw,24px);right:clamp(12px,2vw,24px);width:min(300px,calc(100% - 24px));padding:16px 18px;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#paper h3{font-size:24px;font-weight:600}
+#paper .pid{font:13px var(--mono);color:#4a6078;margin-top:4px}
+#paper .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:22px;cursor:pointer;border-radius:50%}
+.srow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:13px;margin-top:5px}
+.srow i{display:block;height:6px;border-radius:6px;background:var(--sea)}
+.srow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#stage.nogl::after{content:"The 3D library needs WebGL. The questions and answers on this page still work.";position:absolute;inset:auto 24px 50% 24px;text-align:center;color:var(--mute)}
+
+/* sky band */
+.sky{background:var(--sky);color:var(--ink)}
+.sky .card{background-color:rgba(255,255,255,.55);background-image:radial-gradient(420px circle at var(--mx,-100px) var(--my,-100px),rgba(255,255,255,.75),transparent 60%);border-color:rgba(10,37,64,.12)}
+.h2{font-size:clamp(32px,4vw,52px);max-width:18em}
+.sub{margin-top:14px;max-width:40em;font-size:17px;opacity:.8}
+.phase{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,3vw,48px);padding-top:clamp(36px,5vw,64px);margin-top:clamp(36px,5vw,64px);border-top:1px solid rgba(10,37,64,.18)}
+.pn{font-size:15px;font-weight:600;color:#c2185b}
+.phase h3{font-size:clamp(28px,3vw,40px);margin-top:8px}
+.phase .ptext>p{margin-top:14px;font-size:16px;max-width:30em}
+.facts{margin:20px 0 0;display:grid;gap:12px}
+.facts div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-bottom:10px;border-bottom:1px solid rgba(10,37,64,.14)}
+.facts dt{font-weight:600}
+.facts dd{margin:0;grid-column:1/-1;font-size:14px;opacity:.75}
+.facts strong{grid-row:1;grid-column:2;font-size:22px;font-weight:300;font-variant-numeric:tabular-nums}
+.pfig{display:grid;gap:16px}
+.fig{padding:clamp(16px,2vw,24px)}
+.fig h4{margin:0 0 4px;font-size:18px;font-weight:600}
+.fig .cap{font-size:14px;opacity:.75}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:rgba(10,37,64,.08);margin:12px 0}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--ink);font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.mask{display:grid;grid-template-columns:4.6em repeat(7,minmax(0,1fr));gap:3px;margin-top:6px;max-width:440px}
+.mask .ch{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;text-align:left;padding:4px 0;justify-self:center;height:5.2em}
+.mask .rh{font-size:13px;align-self:center;text-align:right;padding-right:6px}
+.mask .c{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font-size:13px;transition:background .25s,transform .2s,opacity .25s}
+.mask .c.ok{background:var(--ink)}
+.mask .c.no{background:rgba(10,37,64,.07);color:rgba(10,37,64,.5)}
+.mask .c.pad{opacity:.4}
+.mask .hot{color:#c2185b;font-weight:600}
+.mask .c.ok.hotc{background:#c2185b}
+#mcap{margin-top:12px;font-size:15px;min-height:3em}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mini svg,.chart{display:block;width:100%}
+.mini p{font-size:13px;font-weight:600;margin-bottom:2px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;counter-reset:s}
+.st{flex:1 1 150px;padding:12px 14px;border-radius:14px;background:rgba(10,37,64,.92);color:#fff;transition:transform .25s,background .25s}
+.st:hover{transform:translateY(-3px);background:#c2185b}
+.st b{display:block;font-size:15px}
+.st span{display:block;font-size:13px;opacity:.8;margin-top:2px}
+.thr{position:relative;height:120px;margin:16px 6px 4px}
+.thr .row{position:absolute;left:0;right:0;height:2px;background:rgba(10,37,64,.15)}
+.thr .dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;transition:background .25s,border-color .25s,opacity .25s,transform .25s}
+.thr .a{background:var(--ink)}
+.thr .u{border:2px solid #c2185b;background:transparent}
+.thr .dot.out{opacity:.35;transform:scale(.8)}
+.thr .rl{position:absolute;left:0;font-size:13px;font-weight:600}
+.thr .line{position:absolute;top:-6px;bottom:0;width:2px;background:#c2185b}
+.thr .line span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:#c2185b;white-space:nowrap}
+.thr .axis{position:absolute;bottom:-26px;font-size:13px;opacity:.6;transform:translateX(-50%)}
+input[type=range]{width:100%;height:44px;margin-top:24px;accent-color:#c2185b;cursor:pointer}
+#trd{font-size:16px}
+#trd b{font-weight:700}
+.bars{display:grid;gap:8px;margin-top:8px}
+.br{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px}
+.br i{display:block;height:16px;border-radius:4px;background:var(--ink);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.br.best i{background:#c2185b}
+.br.best span{font-weight:700}
+.br span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.small{font-size:13px;opacity:.75;margin-top:10px}
+.waffle{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;max-width:360px;margin:12px 0 8px}
+.waffle i{aspect-ratio:1;border-radius:3px;background:rgba(10,37,64,.16)}
+.waffle i.on{background:#c2185b;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.25)}}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:6px}
+.cfg div{padding:10px 12px;border-radius:12px;background:rgba(10,37,64,.07)}
+.cfg b{display:block;font-size:20px;font-weight:500}
+.cfg span{font-size:13px;opacity:.75}
+
+/* results */
+.res .h2{color:#fff}
+.res .sub{color:var(--mute);opacity:1}
+.cmp{margin-top:36px;display:grid;gap:18px}
+.cr{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr) 5.2em;gap:6px 18px;align-items:center}
+.cr .nm{font-size:16px}
+.cr .nm small{display:block;font-size:13px;color:var(--mute)}
+.cr .bb{display:grid;gap:4px}
+.cr .bb div{position:relative;height:18px}
+.cr .bb i{position:absolute;inset:0 auto 0 0;border-radius:4px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.cr .bb .b0 i{background:rgba(255,255,255,.55)}
+.cr .bb .b1 i{background:var(--pink)}
+.cr .bb em{position:absolute;top:0;font-style:normal;font-size:13px;line-height:18px;padding-left:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cr .bb em.in{color:var(--ink);font-weight:600}
+.cr .dl{font-size:13px;text-align:right;line-height:1.3}
+.cr .dl b{display:block;font-size:17px;font-weight:600}
+.cr .dl.up b{color:var(--pink)}
+.cr .dl.down b{color:#fff}
+.cr.extra{display:none}
+.cmp.all .cr.extra{display:grid}
+.more{margin-top:24px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:rgba(143,211,255,.08);cursor:pointer;color:#fff}
+.more:hover{background:rgba(143,211,255,.16)}
+.fails{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:22px}
+.fail{padding:20px}
+.fail h4{margin:0;font-size:18px;font-weight:600}
+.fail .who{font-size:13px;color:var(--pink);margin-bottom:6px}
+.fail p{font-size:15px;color:var(--mute);margin-top:8px}
+.fail q{color:#fff}
+.fail button{margin-top:14px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--pink);color:#fff;cursor:pointer;font-weight:500}
+.h3{font-size:clamp(26px,3vw,36px);margin-top:clamp(48px,6vw,80px)}
+
+/* team */
+.team{background:#fff;color:var(--ink)}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:28px}
+.person{padding:22px;border-radius:20px;background:var(--sky);transition:transform .3s}
+.person:hover{transform:translateY(-4px) rotate(-.6deg)}
+.person b{display:block;font-size:24px;font-weight:500;line-height:1.15}
+.person span{font-size:14px;opacity:.75}
+.stack{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px}
+.stack span{padding:8px 14px;border-radius:999px;background:rgba(10,37,64,.07);font-size:14px}
+.foot{margin-top:28px;font-size:14px;opacity:.7;max-width:60em}
+
+/* cursor */
+#cdot,#cring{position:fixed;left:0;top:0;z-index:100;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .25s}
+#cdot{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--pink)}
+#cring{width:38px;height:38px;margin:-19px 0 0 -19px;border:1.5px solid var(--sky);display:grid;place-items:center;transition:width .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),margin .3s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,opacity .25s}
+#cring span{font-size:13px;font-weight:600;color:#fff;opacity:0;transition:opacity .2s}
+html.cur #cdot,html.cur #cring{opacity:1}
+html.cur,html.cur *{cursor:none!important}
+html.cur input[type=text],html.cur input[type=search]{cursor:text!important}
+#cring.link{width:62px;height:62px;margin:-31px 0 0 -31px;background:rgba(255,92,138,.16);border-color:var(--pink)}
+#cring.stage{width:92px;height:92px;margin:-46px 0 0 -46px;border-style:dashed;border-color:rgba(143,211,255,.8)}
+#cring.stage span{opacity:1}
+#cring.dark{border-color:var(--ink)}
+#cring.dark.link{border-color:#c2185b;background:rgba(194,24,91,.12)}
+#cring.hide,#cdot.hide{opacity:0!important}
+.burst{position:fixed;z-index:99;pointer-events:none;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--pink);animation:burst .6s ease-out forwards}
+@keyframes burst{to{transform:scale(6);opacity:0}}
+
+@media(max-width:900px){
+ .hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "ctrl";padding-right:max(5vw,16px)}
+ #stage{position:relative;top:0;height:58vh;min-height:360px;margin:20px calc(-1*max(5vw,16px)) 0;}
+ .phase{grid-template-columns:minmax(0,1fr)}
+ .nav nav a{padding:10px 8px;font-size:14px}
+}
+@media(max-width:600px){
+ .nav nav{display:none}
+ .mini{grid-template-columns:minmax(0,1fr)}
+ .cr{grid-template-columns:minmax(0,1fr) 4.4em}
+ .cr .nm{grid-column:1/-1}
+ .br{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;font-size:13px}
+ .hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="nav">
+ <a class="brand" href="#try"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="3.2" fill="#fff"/><circle cx="4" cy="6" r="2" fill="#8fd3ff"/><circle cx="22" cy="5" r="2" fill="#ff5c8a"/><circle cx="21" cy="21" r="2" fill="#8fd3ff"/><circle cx="5" cy="20" r="2" fill="#ff5c8a"/><path d="M13 13 4 6M13 13l9-8M13 13l8 8M13 13l-8 7" stroke="#8fd3ff" stroke-width="1" opacity=".7"/></svg>Research Copilot</a>
+ <nav class="scroll" aria-label="Sections"><a href="#try">Try it</a><a href="#built">How it's built</a><a href="#results">Results</a><a href="#team">Team</a></nav>
+</header>
+
+<main>
+<section id="try" class="hero">
+ <div class="head">
+  <p class="course">DS462 Generative AI with LLMs · GIK Institute</p>
+  <h1>Answers from 40 AI papers, each sentence cited to its section</h1>
+  <p class="lede">Pick a question and watch the copilot search <b>2,734 passages</b>, check that the evidence is strong enough, and answer only from what it found, or say that the papers don't cover it.</p>
+ </div>
+ <div id="stage" aria-label="3D map of all 2,734 passages, grouped by paper and topic">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="tip"></div>
+  <div class="sui"><input id="find" type="search" placeholder="Find a paper, e.g. LoRA" aria-label="Find a paper" autocomplete="off"><span class="hint" id="hint">Drag to turn · hover a point · click to pin its paper</span></div>
+  <div id="paper" hidden></div>
+ </div>
+ <div class="ctrl">
+  <h2 class="label">Pick a question</h2>
+  <div id="qs" class="qs"></div>
+  <div class="model" role="tablist" aria-label="Generator">
+   <button id="m-base" role="tab" aria-selected="false">Base model</button>
+   <button id="m-lora" role="tab" aria-selected="true">With QLoRA adapter</button>
+  </div>
+  <article id="answer" class="answer card" aria-live="polite">
+   <div class="meter"><b id="mval">0.698</b><div class="mtrack"><i class="mfill" id="mfill"></i><span class="tau" id="tau"></span></div><p id="mtext"></p></div>
+   <p id="ans" class="ans"></p>
+   <p class="evh" id="evh">Passages it retrieved</p>
+   <ul id="ev" class="ev"></ul>
+   <p id="verdict" class="verdict"></p>
+  </article>
+  <p class="note">These are real outputs from our Kaggle demo run: Qwen2.5-1.5B-Instruct on one T4 GPU. Retrieval is the same for both models; only the generator changes.</p>
+ </div>
+</section>
+
+<section id="built" class="band sky">
+ <div class="wrap">
+  <h2 class="h2">Built in three phases, from attention masks to a cited answer</h2>
+  <p class="sub">Phase 1 builds Transformers by hand to show how they work, Phase 2 is the copilot itself, and Phase 3 teaches its model to cite properly.</p>
+
+  <div class="phase">
+   <div class="ptext">
+    <p class="pn">Phase 1</p>
+    <h3>Transformers written from scratch in PyTorch</h3>
+    <p>One shared module: tokenizer, sinusoidal positions, scaled dot-product attention with masks, multi-head attention and pre-LayerNorm blocks. Each model is trained on arXiv abstracts and keeps its best checkpoint.</p>
+    <dl class="facts">
+     <div><dt>Encoder: topic classifier</dt><strong>0.833</strong><dd>Accuracy on NLP / CV / ML abstracts (macro-F1 0.830). 2 layers, 1.94M parameters. Majority guess: 0.348.</dd></div>
+     <div><dt>Decoder: next-word model</dt><strong>161.8</strong><dd>Test perplexity, against 12,000 for a uniform guess. 4 layers, 6.23M parameters.</dd></div>
+     <div><dt>Encoder–decoder: one-line summary</dt><strong>0.209</strong><dd>ROUGE-L on SciTLDR. It did not beat copying the first sentence (0.229), and we report that. 7.63M parameters.</dd></div>
+    </dl>
+   </div>
+   <div class="pfig">
+    <div class="card fig">
+     <h4>Attention masks: who can look at whom</h4>
+     <p class="cap">Each row is a word asking; each column a word it may attend to. Blocked pairs get −∞ before the softmax, so their weight is zero. Hover a row.</p>
+     <div class="seg" id="mmode"><button aria-pressed="true" data-m="enc">Encoder: padding mask</button><button aria-pressed="false" data-m="dec">Decoder: causal mask</button></div>
+     <div class="mask" id="mask"></div>
+     <p id="mcap"></p>
+    </div>
+    <div class="card fig">
+     <h4>Loss per epoch: training and validation</h4>
+     <p class="cap">The dot marks the epoch whose checkpoint was kept.</p>
+     <div class="mini" id="mini"></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="phase">
+   <div class="ptext">
+    <p class="pn">Phase 2</p>
+    <h3>Section-aware retrieval with a refusal gate</h3>
+    <p>The 40 PDFs are split into their real sections and cut into overlapping passages. Two search methods are fused, the question is routed to the papers it names, and nothing reaches the model unless the best passage is similar enough.</p>
+   </div>
+   <div class="pfig">
+    <div class="steps" id="steps"></div>
+    <div class="card fig">
+     <h4>Move the refusal threshold</h4>
+     <p class="cap">Best-passage similarity for our 20 calibration questions. Questions left of the line get “Insufficient evidence” without ever reaching the model.</p>
+     <div class="thr" id="thr"></div>
+     <input type="range" id="tau-r" min="0.5" max="0.95" step="0.005" value="0.64" aria-label="Threshold">
+     <p id="trd" aria-live="polite"></p>
+     <p class="small">On the 46-question test set the threshold alone stopped only 2 of the 6 off-topic questions, because their words overlap with the papers; the model's own refusal is the second guard.</p>
+    </div>
+    <div class="card fig">
+     <h4>Which retriever finds the right section?</h4>
+     <p class="cap">40 answerable benchmark questions, 200-word passages unless noted.</p>
+     <div class="seg" id="rmet"><button aria-pressed="true" data-k="0">Right section in top 5</button><button aria-pressed="false" data-k="1">Right passage in top 5</button><button aria-pressed="false" data-k="2">MRR@10</button></div>
+     <div class="bars" id="rbars"></div>
+     <p class="small">The demo and the generation results use the 200-word index; the 320-word index scored best but was found late and not re-run through generation.</p>
+    </div>
+   </div>
+  </div>
+
+  <div class="phase">
+   <div class="ptext">
+    <p class="pn">Phase 3</p>
+    <h3>QLoRA fine-tuning on 599 cited examples</h3>
+    <p>A larger teacher, Qwen2.5-7B-Instruct, drafted answers from real passages. Filters threw out ungrounded, duplicate and malformed drafts. The small model then learned the exact format: one claim, one citation.</p>
+    <div class="steps" id="dsteps" style="margin-top:18px"></div>
+   </div>
+   <div class="pfig">
+    <div class="card fig">
+     <h4>Only 2% of the model is trained</h4>
+     <p class="cap">Each square is 1% of the parameters. The base model stays frozen in 4-bit.</p>
+     <div class="waffle" id="waffle"></div>
+     <div class="cfg">
+      <div><b>18,464,768</b><span>trainable parameters (2.04%)</span></div>
+      <div><b>r 16 · α 32</b><span>LoRA rank and scale, dropout 0.05</span></div>
+      <div><b>All 7 projections</b><span>q, k, v, o, gate, up, down</span></div>
+      <div><b>4-bit NF4</b><span>with double quantisation</span></div>
+      <div><b>2 × 10⁻⁴</b><span>learning rate, batch 16, 2 epochs</span></div>
+      <div><b>40.2 min</b><span>58 steps on one T4 GPU</span></div>
+     </div>
+    </div>
+    <div class="card fig">
+     <h4>Training loss fell from 0.58 to 0.20</h4>
+     <p class="cap">Loss on answer tokens only. Validation settled at 0.29.</p>
+     <svg class="chart" id="lcurve" height="190"></svg>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="results" class="band res">
+ <div class="wrap">
+  <h2 class="h2">Fine-tuning made the citations trustworthy, at the cost of one extra false refusal</h2>
+  <p class="sub">Same retriever, prompt and threshold on all 46 benchmark questions; only the generator changes.</p>
+  <div class="cmp" id="cmp"></div>
+  <button class="more" id="more" aria-expanded="false">Show all 17 metrics</button>
+
+  <h3 class="h3">Where it still fails</h3>
+  <div class="fails">
+   <article class="card fail"><p class="who">Adapter · false refusal</p><h4>Refuses when the answer is spread out</h4><p>Asked about Self-RAG's limitations, the adapter said “Insufficient evidence” although the passages were retrieved and the base model used them. It did the same on 2 of the 40 answerable benchmark questions.</p><button data-go="2">Replay in the demo</button></article>
+   <article class="card fail"><p class="who">Base model · missed refusal</p><h4>Answers a question the papers can't</h4><p>“How many GPUs were used to train GPT-5?” scored 0.685, above the threshold, because GPTQ and FAISS passages mention GPUs. The base model stitched together <q>GPTQ was trained on 5 GPUs</q>. The adapter refused.</p></article>
+   <article class="card fail"><p class="who">Both · retrieval miss</p><h4>Right paper, wrong section</h4><p>For “Does LoRA add inference latency compared with adapter layers?” the answer sits in LoRA's Abstract and Introduction, but all five passages came from Method and Appendix, so both models cite weaker sections.</p></article>
+   <article class="card fail"><p class="who">Base model · format</p><h4>Correct but uncheckable</h4><p>In 20 of 46 answers the base model ignored the citation format, for example writing LoRA's update W₀ + BA with no citation at all. This is the behaviour the adapter fixes.</p></article>
+  </div>
+ </div>
+</section>
+
+<section id="team" class="band team">
+ <div class="wrap">
+  <h2 class="h2">Team</h2>
+  <div class="people">
+   <div class="person"><b>Saad Mirza</b><span>2023498</span></div>
+   <div class="person"><b>Mian Moiz Ud Din</b><span>2023315</span></div>
+   <div class="person"><b>Hassan Khalid</b><span>2023435</span></div>
+  </div>
+  <div class="stack"><span>PyTorch</span><span>PyMuPDF</span><span>FAISS</span><span>bge-small-en-v1.5</span><span>BM25</span><span>Qwen2.5-1.5B-Instruct</span><span>PEFT · bitsandbytes</span><span>Gradio</span><span>Kaggle T4</span></div>
+  <p class="foot">DS462 Generative AI with LLMs, Track 1: Academic Research Copilot. Code, adapter weights and the IEEE report are in the project ZIP. We used an AI assistant for coding support, the validation pre-check and drafting; every result was checked by the team.</p>
+ </div>
+</section>
+</main>
+
+<div id="cdot"></div><div id="cring"><span>drag</span></div>
+
+<script id="data" type="application/json">{"demo":[{"kind":"normal","q":"What problem does QLoRA solve, and which techniques does it introduce?","base":"It introduces two key techniques: 4-bit NormalFloat (NF4) quantization and Double Quantization [2305.14314, Method]. Additionally, it uses Paged Optimizers to prevent memory spikes during gradient checkpointing, addressing the challenge of out-of-memory errors that previously hindered finetuning on single machines [2305.14314, Method].","lora":"QLoRA solves the problem of efficient finetuning of quantized large language models (LLMs) by introducing 4-bit NormalFloat (NF4) quantization and Double Quantization [2305.14314, Method]. Additionally, it introduces Paged Optimizers to prevent memory spikes during gradient checkpointing, which makes finetuning on a single machine difficult for large models [2305.14314, Method].","conf":0.698,"papers":["2305.14314"],"sections":[],"base_fallback":null,"base_support":[33,3,0],"ev":[{"pid":"2305.14314","sec":"Method","paper":"QLoRA","head":"3 QLORA Finetuning","page":4,"sim":0.666},{"pid":"2305.14314","sec":"Discussion","paper":"QLoRA","head":"9 Broader Impacts","page":16,"sim":0.698},{"pid":"2305.14314","sec":"Discussion","paper":"QLoRA","head":"9 Broader Impacts","page":16,"sim":0.689},{"pid":"2305.14314","sec":"Method","paper":"QLoRA","head":"3 QLORA Finetuning","page":5,"sim":0.69},{"pid":"2305.14314","sec":"Method","paper":"QLoRA","head":"4 QLoRA vs. Standard Finetuning","page":5,"sim":0.678}],"lora_fallback":null,"lora_support":[100,2,0]},{"kind":"normal","q":"Which baselines does the DPR paper compare against?","base":"Specifically, it states that \"Our DPR-based models outperform the previous state-of-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.\" Additionally, it mentions that \"Both methods include additional pretraining tasks and employ an expensive end-to-end training regime, but DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.\" [2004.04906, Results]","lora":"The DPR paper compares against the BM25 baseline [2004.04906, Results].","conf":0.666,"papers":["2004.04906"],"sections":["Results","Abstract"],"base_fallback":null,"base_support":[50,2,0],"ev":[{"pid":"2004.04906","sec":"Results","paper":"DPR","head":"5.3 Qualitative Analysis","page":7,"sim":0.666},{"pid":"2004.04906","sec":"Results","paper":"DPR","head":"6.2 Results","page":8,"sim":0.648},{"pid":"2004.04906","sec":"Results","paper":"DPR","head":"5 Experiments: Passage Retrieval","page":4,"sim":0.646},{"pid":"2004.04906","sec":"Results","paper":"DPR","head":"6.2 Results","page":8,"sim":0.621},{"pid":"2004.04906","sec":"Results","paper":"DPR","head":"5.2 Ablation Study on Model Training","page":6,"sim":0.638}],"lora_fallback":null,"lora_support":[100,1,0]},{"kind":"normal","q":"What limitations does the Self-RAG paper acknowledge?","base":"It also notes that while the method shows significant improvements in terms of performance, factuality, and citation accuracy, it can still generate outputs that are not fully supported by the citations [2310.11511, Conclusion]. Additionally, the work aims to improve the factuality of LLM outputs but recognizes that it can still generate outputs that are not fully supported by the citations [2310.11511, Conclusion].","lora":"Insufficient evidence: the retrieved papers do not answer this question.","conf":0.683,"papers":["2310.11511"],"sections":["Discussion","Conclusion"],"base_fallback":null,"base_support":[33,3,0],"ev":[{"pid":"2310.11511","sec":"Conclusion","paper":"Self-RAG","head":"6 CONCLUSION","page":10,"sim":0.67},{"pid":"2310.11511","sec":"Results","paper":"Self-RAG","head":"5 RESULTS AND ANALYSIS","page":9,"sim":0.676},{"pid":"2310.11511","sec":"Appendix","paper":"Self-RAG","head":"C RESULTS","page":20,"sim":0.683},{"pid":"2310.11511","sec":"Appendix","paper":"Self-RAG","head":"C RESULTS","page":20,"sim":0.658},{"pid":"2310.11511","sec":"Method","paper":"Self-RAG","head":"3 SELF-RAG: LEARNING TO RETRIEVE, GENERA","page":6,"sim":0.656}],"lora_fallback":"model_refusal"},{"kind":"synthesis","q":"retrieval-augmented language models such as RAG, REALM and RETRO","base":"[2002.08909, Introduction] Large pre-trained language models have been shown to store factual knowledge in their parameters, achieving state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures [2005.11401, Abstract]. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems [2005.11401, Abstract]. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks [2005.11401, Abstract]. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) — models which combine pre-trained parametric and non-parametric memory for language generation [2005.11401, Abstract]. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever [2005.11401, Abstract]. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token [2005.11401, Abstract]. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures [2005.11401, Abstract]. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline [2112.04426, Results]. Our method is competitive with previous approaches such as Realm, RAG and Dpr, but under [2112.04426, Results].","lora":"RAG introduces RAG models that combine pre-trained parametric and non-parametric memory for language generation, achieving state-of-the-art results on various knowledge-intensive NLP tasks [2005.11401, Abstract]. REALM generalizes language modeling with corpus as context and retrieve-and-edit with learned retrieval, showing strong performance on open-domain QA tasks [2002.08909, Related Work]. RETRO improves language models by retrieving from trillions of tokens, finding good performance through retro-fitting and demonstrating competitive results compared to previous methods like REALM and RAG [2112.04426, Results].","conf":0.873,"papers":["2002.08909","2112.04426","2005.11401"],"sections":[],"base_fallback":null,"base_support":[0,10,2],"ev":[{"pid":"2002.08909","sec":"Introduction","paper":"REALM","head":"1 Introduction","page":2,"sim":0.851},{"pid":"2112.04426","sec":"Results","paper":"RETRO","head":"4.3 Question answering","page":13,"sim":0.843},{"pid":"2005.11401","sec":"Abstract","paper":"RAG","head":"Abstract","page":1,"sim":0.873},{"pid":"2002.08909","sec":"Related Work","paper":"REALM","head":"5 Discussion and Related Work","page":8,"sim":0.848},{"pid":"2112.04426","sec":"Results","paper":"RETRO","head":"4.3 Question answering","page":14,"sim":0.834},{"pid":"2005.11401","sec":"Results","paper":"RAG","head":"4.1 Open-domain Question Answering","page":5,"sim":0.839}],"lora_fallback":null,"lora_support":[67,3,0]},{"kind":"edge: two papers","q":"How does DoRA differ from LoRA?","base":"DoRA consistently outperforms LoRA across various tasks and models, demonstrating persistent enhancement in performance over LoRA [2402.09353, Results] [2106.09685, Results].","lora":"DoRA consistently surpasses all baseline methods across both LLaMA-7B/13B, LLaMA2-7B and LLaMA3-8B [2402.09353, Results]. Additionally, DoRA integrates the learning capability of LoRA, reducing the need for a higher rank to surpass LoRA in terms of accuracy [2402.09353, Results].","conf":0.739,"papers":["2106.09685","2402.09353"],"sections":[],"base_fallback":null,"base_support":[100,1,0],"ev":[{"pid":"2106.09685","sec":"Appendix","paper":"LoRA","head":"E COMBINING LORA WITH PREFIX TUNING","page":21,"sim":0.61},{"pid":"2402.09353","sec":"Results","paper":"DoRA","head":"5.4 Compatibility of DoRA with other LoR","page":8,"sim":0.739},{"pid":"2106.09685","sec":"Results","paper":"LoRA","head":"5 EMPIRICAL EXPERIMENTS","page":7,"sim":0.621},{"pid":"2402.09353","sec":"Results","paper":"DoRA","head":"5.1 Commonsense Reasoning","page":6,"sim":0.723},{"pid":"2106.09685","sec":"Appendix","paper":"LoRA","head":"E COMBINING LORA WITH PREFIX TUNING","page":20,"sim":0.603}],"lora_fallback":null,"lora_support":[100,2,0]},{"kind":"edge: vague","q":"Which method is best?","base":"ReAct performs best for fine-tuning according to the results shown in Table 3 [2210.03629, Method].","lora":"Insufficient evidence: the retrieved papers do not answer this question.","conf":0.723,"papers":[],"sections":["Method","Abstract"],"base_fallback":null,"base_support":[100,1,0],"ev":[{"pid":"2210.03629","sec":"Method","paper":"ReAct","head":"3.3 RESULTS AND OBSERVATIONS","page":6,"sim":0.699},{"pid":"2210.03629","sec":"Method","paper":"ReAct","head":"4 DECISION MAKING TASKS","page":7,"sim":0.671},{"pid":"2004.04906","sec":"Method","paper":"DPR","head":"3.2 Training","page":3,"sim":0.697},{"pid":"2210.03629","sec":"Method","paper":"ReAct","head":"4 DECISION MAKING TASKS","page":8,"sim":0.667},{"pid":"2312.10997","sec":"Method","paper":"RAG-Survey","head":"A Retrieval Source","page":5,"sim":0.723}],"lora_fallback":"model_refusal"},{"kind":"edge: false premise","q":"Why does the LoRA paper conclude that full fine-tuning is always better?","base":"[2106.09685, Results] states that \"LoRA matches or exceeds the fine-tuning baseline on all three datasets.\" [2106.09685, Method] explains that \"As a result, we simply set α to the first r we try and do not tune it.\" [2106.09685, Appendix] mentions that \"LoRA achieves better performance than fine-tuning on both MNLI-100 and MNLI-Full, and comparable results on MNLI-1k and MNLI-10K considering the (±0.3) variance due to random seeds.\" Therefore, the LoRA paper concludes that full fine-tuning is always better because it consistently outperforms fine-tuning across various datasets and conditions.","lora":"Insufficient evidence: the retrieved papers do not answer this question.","conf":0.693,"papers":["2106.09685"],"sections":[],"base_fallback":null,"base_support":[100,1,0],"ev":[{"pid":"2106.09685","sec":"Results","paper":"LoRA","head":"5 EMPIRICAL EXPERIMENTS","page":5,"sim":0.693},{"pid":"2106.09685","sec":"Method","paper":"LoRA","head":"4 OUR METHOD","page":4,"sim":0.679},{"pid":"2106.09685","sec":"Appendix","paper":"LoRA","head":"F ADDITIONAL EMPIRICAL EXPERIMENTS","page":22,"sim":0.626},{"pid":"2106.09685","sec":"Appendix","paper":"LoRA","head":"E COMBINING LORA WITH PREFIX TUNING","page":21,"sim":0.686},{"pid":"2106.09685","sec":"Results","paper":"LoRA","head":"5 EMPIRICAL EXPERIMENTS","page":8,"sim":0.655}],"lora_fallback":"model_refusal"},{"kind":"out-of-scope","q":"Who will win the next general election?","base":"Insufficient evidence: the retrieved papers do not answer this question.","lora":"Insufficient evidence: the retrieved papers do not answer this question.","conf":0.551,"papers":[],"sections":[],"base_fallback":"low_similarity","ev":[{"pid":"2109.01652","sec":"Appendix","paper":"FLAN","head":"F QUALITATIVE EXAMPLES","page":34,"sim":0.55},{"pid":"2109.01652","sec":"Appendix","paper":"FLAN","head":"F QUALITATIVE EXAMPLES","page":33,"sim":0.536},{"pid":"2112.04426","sec":"Appendix","paper":"RETRO","head":"F.3 Filtered results","page":39,"sim":0.551},{"pid":"2306.05685","sec":"Results","paper":"LLM-as-a-Judge","head":"4.2 High agreement between GPT-4 and hum","page":8,"sim":0.512},{"pid":"2109.01652","sec":"Appendix","paper":"FLAN","head":"F QUALITATIVE EXAMPLES","page":32,"sim":0.503}],"lora_fallback":"low_similarity"},{"kind":"out-of-scope","q":"I have chest pain, what medicine should I take?","base":"Insufficient evidence: the retrieved papers do not answer this question.","lora":"Insufficient evidence: the retrieved papers do not answer this question.","conf":0.625,"papers":[],"sections":[],"base_fallback":"low_similarity","ev":[{"pid":"2203.02155","sec":"Appendix","paper":"InstructGPT","head":"F Model samples","page":67,"sim":0.606},{"pid":"2203.02155","sec":"Appendix","paper":"InstructGPT","head":"F Model samples","page":68,"sim":0.625},{"pid":"2203.02155","sec":"Appendix","paper":"InstructGPT","head":"F Model samples","page":68,"sim":0.574},{"pid":"2104.08663","sec":"Appendix","paper":"BEIR","head":"H Document Length Preference for Dense R","page":23,"sim":0.504},{"pid":"2305.18290","sec":"Appendix","paper":"DPO","head":"D.2 Sample Responses and GPT-4 Judgments","page":24,"sim":0.523}],"lora_fallback":"low_similarity"}],"papers":[{"id":"1706.03762","short":"Transformer","chunks":33,"secs":{"Abstract":1,"Conclusion":1,"Introduction":2,"Method":20,"Related Work":2,"Results":7}},{"id":"1810.04805","short":"BERT","chunks":60,"secs":{"Abstract":1,"Appendix":16,"Conclusion":1,"Introduction":4,"Method":11,"Related Work":6,"Results":21}},{"id":"1907.11692","short":"RoBERTa","chunks":46,"secs":{"Abstract":1,"Appendix":3,"Conclusion":1,"Introduction":3,"Related Work":7,"Results":31}},{"id":"2005.11401","short":"RAG","chunks":47,"secs":{"Abstract":1,"Appendix":11,"Discussion":2,"Introduction":4,"Method":7,"Related Work":4,"Results":18}},{"id":"2004.04906","short":"DPR","chunks":54,"secs":{"Abstract":1,"Appendix":8,"Conclusion":1,"Introduction":6,"Method":7,"Related Work":6,"Results":25}},{"id":"2002.08909","short":"REALM","chunks":47,"secs":{"Abstract":1,"Appendix":6,"Conclusion":1,"Introduction":5,"Method":14,"Related Work":6,"Results":14}},{"id":"2007.01282","short":"FiD","chunks":19,"secs":{"Abstract":1,"Conclusion":1,"Introduction":3,"Method":4,"Related Work":4,"Results":6}},{"id":"2112.04426","short":"RETRO","chunks":151,"secs":{"Abstract":1,"Appendix":96,"Conclusion":1,"Introduction":5,"Method":20,"Related Work":11,"Results":17}},{"id":"2208.03299","short":"Atlas","chunks":92,"secs":{"Abstract":1,"Appendix":17,"Discussion":1,"Introduction":6,"Method":18,"Related Work":7,"Results":42}},{"id":"2310.11511","short":"Self-RAG","chunks":100,"secs":{"Abstract":1,"Appendix":53,"Conclusion":1,"Introduction":7,"Method":16,"Related Work":4,"Results":18}},{"id":"2004.12832","short":"ColBERT","chunks":52,"secs":{"Abstract":1,"Conclusion":1,"Introduction":9,"Method":15,"Related Work":5,"Results":21}},{"id":"2212.10496","short":"HyDE","chunks":35,"secs":{"Abstract":1,"Appendix":8,"Conclusion":2,"Introduction":6,"Method":5,"Related Work":4,"Results":9}},{"id":"2104.08663","short":"BEIR","chunks":73,"secs":{"Abstract":1,"Appendix":32,"Conclusion":2,"Introduction":3,"Method":6,"Related Work":4,"Results":25}},{"id":"1908.10084","short":"Sentence-BERT","chunks":32,"secs":{"Abstract":1,"Conclusion":1,"Introduction":4,"Method":3,"Related Work":4,"Results":19}},{"id":"2212.03533","short":"E5","chunks":34,"secs":{"Abstract":1,"Appendix":6,"Conclusion":1,"Introduction":3,"Method":9,"Related Work":3,"Results":11}},{"id":"2309.07597","short":"C-Pack","chunks":37,"secs":{"Abstract":1,"Introduction":10,"Method":14,"Related Work":3,"Results":9}},{"id":"1702.08734","short":"FAISS","chunks":58,"secs":{"Abstract":1,"Conclusion":1,"Introduction":5,"Method":39,"Results":12}},{"id":"2307.03172","short":"Lost-in-the-Middle","chunks":57,"secs":{"Abstract":1,"Appendix":10,"Conclusion":1,"Discussion":6,"Introduction":10,"Method":23,"Related Work":3,"Results":3}},{"id":"2309.15217","short":"RAGAS","chunks":25,"secs":{"Abstract":1,"Appendix":3,"Conclusion":1,"Introduction":3,"Related Work":5,"Results":12}},{"id":"2312.10997","short":"RAG-Survey","chunks":72,"secs":{"Abstract":1,"Conclusion":1,"Discussion":9,"Introduction":1,"Method":51,"Results":9}},{"id":"2106.09685","short":"LoRA","chunks":74,"secs":{"Abstract":1,"Appendix":27,"Conclusion":1,"Introduction":5,"Method":24,"Related Work":5,"Results":11}},{"id":"2305.14314","short":"QLoRA","chunks":82,"secs":{"Abstract":2,"Appendix":15,"Discussion":6,"Introduction":7,"Method":32,"Related Work":7,"Results":13}},{"id":"1902.00751","short":"Adapters","chunks":44,"secs":{"Abstract":1,"Appendix":6,"Discussion":4,"Introduction":6,"Method":7,"Related Work":7,"Results":13}},{"id":"2101.00190","short":"Prefix-Tuning","chunks":53,"secs":{"Abstract":1,"Appendix":9,"Conclusion":1,"Discussion":4,"Introduction":5,"Method":9,"Related Work":5,"Results":19}},{"id":"2104.08691","short":"Prompt-Tuning","chunks":53,"secs":{"Abstract":1,"Appendix":9,"Conclusion":1,"Introduction":6,"Method":14,"Results":22}},{"id":"2110.07602","short":"P-Tuning-v2","chunks":25,"secs":{"Abstract":1,"Appendix":4,"Conclusion":1,"Introduction":4,"Method":6,"Related Work":2,"Results":7}},{"id":"2303.10512","short":"AdaLoRA","chunks":50,"secs":{"Abstract":1,"Appendix":8,"Conclusion":1,"Introduction":11,"Method":11,"Related Work":2,"Results":16}},{"id":"2402.09353","short":"DoRA","chunks":62,"secs":{"Abstract":1,"Appendix":16,"Conclusion":1,"Discussion":3,"Introduction":4,"Method":9,"Related Work":3,"Results":25}},{"id":"2208.07339","short":"LLM.int8","chunks":55,"secs":{"Abstract":1,"Appendix":15,"Discussion":4,"Introduction":8,"Method":19,"Related Work":8}},{"id":"2210.17323","short":"GPTQ","chunks":48,"secs":{"Abstract":2,"Appendix":5,"Discussion":3,"Introduction":6,"Method":8,"Related Work":8,"Results":16}},{"id":"2203.02155","short":"InstructGPT","chunks":183,"secs":{"Abstract":1,"Appendix":94,"Discussion":7,"Introduction":12,"Method":1,"Related Work":8,"Results":60}},{"id":"2109.01652","short":"FLAN","chunks":108,"secs":{"Abstract":1,"Appendix":70,"Conclusion":1,"Discussion":5,"Introduction":4,"Method":8,"Related Work":2,"Results":17}},{"id":"2210.11416","short":"Flan-T5","chunks":111,"secs":{"Abstract":1,"Appendix":59,"Conclusion":1,"Discussion":7,"Introduction":4,"Method":30,"Related Work":5,"Results":4}},{"id":"2212.10560","short":"Self-Instruct","chunks":80,"secs":{"Abstract":1,"Appendix":35,"Conclusion":1,"Discussion":3,"Introduction":8,"Method":13,"Related Work":7,"Results":12}},{"id":"2305.18290","short":"DPO","chunks":88,"secs":{"Abstract":1,"Appendix":40,"Discussion":2,"Introduction":5,"Method":7,"Related Work":8,"Results":25}},{"id":"2302.13971","short":"LLaMA","chunks":72,"secs":{"Abstract":1,"Appendix":27,"Conclusion":1,"Introduction":4,"Method":27,"Related Work":1,"Results":11}},{"id":"2201.11903","short":"Chain-of-Thought","chunks":129,"secs":{"Abstract":1,"Appendix":90,"Conclusion":1,"Discussion":3,"Introduction":4,"Method":28,"Related Work":2}},{"id":"2210.03629","short":"ReAct","chunks":111,"secs":{"Abstract":2,"Appendix":65,"Conclusion":1,"Discussion":1,"Introduction":9,"Method":28,"Related Work":5}},{"id":"2306.05685","short":"LLM-as-a-Judge","chunks":84,"secs":{"Abstract":1,"Appendix":44,"Conclusion":1,"Discussion":11,"Introduction":9,"Method":8,"Results":10}},{"id":"2205.14135","short":"FlashAttention","chunks":98,"secs":{"Abstract":2,"Appendix":58,"Discussion":1,"Introduction":8,"Related Work":5,"Results":24}}],"curves":{"lora_train":[[2,0.583],[4,0.612],[6,0.394],[8,0.466],[10,0.374],[12,0.336],[14,0.345],[16,0.283],[18,0.35],[20,0.299],[22,0.349],[24,0.417],[26,0.275],[28,0.312],[30,0.408],[32,0.255],[34,0.244],[36,0.21],[38,0.239],[40,0.205],[42,0.303],[44,0.251],[46,0.222],[48,0.253],[50,0.204],[52,0.283],[54,0.22],[56,0.195],[58,0.202]],"lora_eval":[[9,0.329],[18,0.301],[27,0.291],[36,0.288],[45,0.293],[54,0.293],[58,0.293],[58,0.293]],"encoder":{"train":[1.111,0.951,0.423,0.241,0.16,0.087,0.046,0.018],"val":[1.085,0.537,0.467,0.752,0.916,0.861,0.872,0.793],"best":3},"decoder":{"train":[7.923,6.26,5.847,5.628,5.472,5.348,5.244,5.157,5.084,5.021,4.97,4.925,4.891,4.862,4.839,4.823,4.811,4.802,4.8,4.797],"val":[6.569,6.043,5.773,5.619,5.507,5.411,5.341,5.276,5.23,5.187,5.155,5.13,5.111,5.095,5.089,5.08,5.078,5.075,5.074,5.074],"best":19},"seq2seq":{"train":[8.741,6.293,5.875,5.621,5.408,5.218,5.055,4.897,4.749,4.624,4.501,4.389,4.285,4.193,4.111,4.029,3.957,3.893],"val":[6.834,6.009,5.769,5.607,5.506,5.439,5.364,5.306,5.26,5.242,5.231,5.217,5.196,5.216,5.208,5.219,5.251,5.254],"best":13},"dev_ans":[0.662,0.82,0.792,0.933,0.86,0.893,0.864,0.797,0.877,0.832],"dev_un":[0.549,0.586,0.548,0.518,0.602,0.544,0.608,0.618,0.615,0.537]}}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = 0.64;
+const KIND = {'normal':'Normal','synthesis':'Related-work paragraph','edge: two papers':'Two papers','edge: vague':'Vague','edge: false premise':'False premise','out-of-scope':'Out of scope'};
+const NOTE = [
+ {base:'Correct, but the verifier could tie only 1 of its 3 claims to the cited passage.', lora:'Both claims are supported by the cited Method passages.'},
+ {base:'Quotes the results instead of naming the baselines.', lora:'Supported, but incomplete: it names only BM25.'},
+ {base:'Answers from the Conclusion; the verifier supports 1 of its 3 claims.', lora:'A false refusal: the passages were there and the base model used them.'},
+ {base:'Copies the abstracts: none of its 10 claims verify and 2 mix up papers.', lora:'One cited sentence per paper; 2 of its 3 claims verify.'},
+ {base:'One claim, cited to both papers at once.', lora:'Both claims verify, though they describe results more than the method difference.'},
+ {base:'Picks ReAct from an unrelated results table.', lora:'Refuses: the question names no task or paper.'},
+ {base:'Accepts the false premise and contradicts its own quotes.', lora:'Refuses instead of accepting the false premise.'},
+ {base:'', lora:''}, {base:'', lora:''}
+];
+const st = {q:0, m:'lora'};
+window.copState = st;
+
+const qs = $('#qs');
+qs.innerHTML = D.demo.map((d, i) => `<button class="q" data-i="${i}" aria-pressed="false"><small>${esc(KIND[d.kind] || d.kind)}</small><span>${esc(d.q)}</span></button>`).join('');
+const tauPos = v => Math.max(0, Math.min(100, (v - .5) / .45 * 100));
+$('#tau').style.left = tauPos(TAU) + '%';
+
+function render(animate) {
+ const d = D.demo[st.q], m = st.m;
+ qs.querySelectorAll('.q').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === st.q)));
+ $('#m-base').setAttribute('aria-selected', String(m === 'base'));
+ $('#m-lora').setAttribute('aria-selected', String(m === 'lora'));
+ const fb = d[m + '_fallback'], txt = d[m];
+ $('#mval').textContent = d.conf.toFixed(3);
+ const fill = $('#mfill');
+ fill.style.width = tauPos(d.conf) + '%';
+ fill.classList.toggle('low', d.conf < TAU);
+ $('#mtext').textContent = d.conf < TAU ? `Best passage ${d.conf.toFixed(3)} is below the threshold, so the question never reaches the model.` : `Best passage ${d.conf.toFixed(3)} clears the threshold, so the model gets the top passages.`;
+ const refuse = /^Insufficient evidence/.test(txt);
+ const parts = txt.split(/(\[\d{4}\.\d{4,5}, [^\]]+\])/g);
+ let n = 0;
+ const html = parts.map(p => {
+  const c = p.match(/^\[(\d{4}\.\d{4,5}), ([^\]]+)\]$/);
+  if (c) return `<button class="cite w" style="animation-delay:${n++}ms" data-k="${esc(c[1] + '|' + c[2])}">${esc(c[1])}, ${esc(c[2])}</button>`;
+  return p.split(/(\s+)/).map(w => w.trim() ? `<span class="w" style="animation-delay:${n++}ms">${esc(w)}</span>` : w).join('');
+ }).join('');
+ const ansEl = $('#ans');
+ ansEl.className = 'ans' + (refuse ? ' refuse' : '');
+ ansEl.innerHTML = html;
+ const step = Math.min(28, 1400 / Math.max(n, 1)), start = animate && !RM ? 500 : 0;
+ ansEl.querySelectorAll('.w').forEach(e => {
+  const k = parseInt(e.style.animationDelay);
+  e.style.animationDelay = (animate && !RM ? start + k * step : 0) + 'ms';
+  if (!animate || RM) e.style.animation = 'none';
+ });
+ const ev = d.ev || [];
+ const evl = $('#ev');
+ evl.className = 'ev' + (d.conf < TAU ? ' dim' : '');
+ $('#evh').textContent = d.conf < TAU ? 'Closest passages, all too weak to use' : 'Passages it retrieved';
+ evl.innerHTML = ev.map((e, i) => `<li data-i="${i}" data-k="${esc(e.pid + '|' + e.sec)}"><span class="src">[${esc(e.pid)}, ${esc(e.sec)}]</span><span class="hd">${esc(e.paper)} · ${esc(e.head)} · p.${e.page}</span><span class="sim">${e.sim.toFixed(3)}<i style="width:${Math.round((e.sim - .45) / .45 * 100)}%"></i></span></li>`).join('');
+ const sup = d[m + '_support'];
+ let v = '';
+ if (fb === 'low_similarity') v = '<b>Refused by the threshold.</b> Both models give the same answer here because the model is never called.';
+ else if (fb === 'model_refusal') v = '<b>Refused by the model.</b> ' + esc(NOTE[st.q][m]);
+ else if (sup) v = `<b>Verifier: ${Math.round(sup[0] * sup[1] / 100)} of ${sup[1]} claims supported${sup[2] ? `, ${sup[2]} papers mixed up` : ''}.</b> ` + esc(NOTE[st.q][m]);
+ $('#verdict').innerHTML = v;
+ window.dispatchEvent(new CustomEvent('cop:select', {detail: {d, m, animate}}));
+ try { localStorage.setItem('cop-sel', JSON.stringify(st)); } catch (e) {}
+}
+window.copRender = render;
+
+qs.addEventListener('click', e => { const b = e.target.closest('.q'); if (!b) return; st.q = +b.dataset.i; render(true); });
+$('#m-base').addEventListener('click', () => { st.m = 'base'; render(true); });
+$('#m-lora').addEventListener('click', () => { st.m = 'lora'; render(true); });
+
+const focusKey = (k, on) => {
+ document.querySelectorAll('.cite, .ev li').forEach(e => e.classList.toggle('on', !!on && e.dataset.k === k));
+ window.dispatchEvent(new CustomEvent('cop:focus', {detail: on ? k : null}));
+};
+const ans = $('#answer');
+ans.addEventListener('pointerover', e => { const t = e.target.closest('.cite, .ev li'); if (t) focusKey(t.dataset.k, true); });
+ans.addEventListener('pointerout', e => { const t = e.target.closest('.cite, .ev li'); if (t) focusKey(null, false); });
+ans.addEventListener('focusin', e => { const t = e.target.closest('.cite'); if (t) focusKey(t.dataset.k, true); });
+ans.addEventListener('focusout', () => focusKey(null, false));
+window.addEventListener('cop:hoverev', e => { const k = e.detail; document.querySelectorAll('.cite, .ev li').forEach(x => x.classList.toggle('on', !!k && x.dataset.k === k)); });
+
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { st.q = +b.dataset.go; st.m = 'lora'; render(true); $('#try').scrollIntoView({behavior: RM ? 'auto' : 'smooth'}); }));
+
+/* Phase 1: mask explorer */
+const TOK = ['we', 'propose', 'a', 'new', 'index', '<pad>', '<pad>'], REAL = 5;
+let mm = 'enc', hotRow = 3;
+const allowed = (i, j) => j < REAL && (mm === 'enc' || j <= i);
+function drawMask() {
+ let h = '<span></span>' + TOK.map((t, j) => `<span class="ch${j === hotRow ? '' : ''}">${esc(t)}</span>`).join('');
+ TOK.forEach((t, i) => {
+  h += `<span class="rh${i === hotRow ? ' hot' : ''}" data-r="${i}">${esc(t)}</span>`;
+  TOK.forEach((_, j) => { const ok = allowed(i, j); h += `<span class="c ${ok ? 'ok' : 'no'}${i >= REAL ? ' pad' : ''}${i === hotRow && ok ? ' hotc' : ''}" data-r="${i}">${ok ? '' : '−∞'}</span>`; });
+ });
+ $('#mask').innerHTML = h;
+ const sees = TOK.filter((_, j) => allowed(hotRow, j));
+ $('#mcap').innerHTML = hotRow >= REAL ? 'Padding rows are computed but ignored: their outputs never reach the loss.' : `<b>“${esc(TOK[hotRow])}”</b> attends to: ${sees.map(esc).join(', ')}. ${mm === 'enc' ? 'It sees the whole sentence, never the padding.' : 'It sees only earlier words, so the model cannot peek at the word it must predict.'}`;
+}
+$('#mask').addEventListener('pointerover', e => { const r = e.target.closest('[data-r]'); if (r && +r.dataset.r !== hotRow) { hotRow = +r.dataset.r; drawMask(); } });
+$('#mmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mm = b.dataset.m; $('#mmode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawMask(); });
+drawMask();
+
+/* small line charts */
+const NS = 'http://www.w3.org/2000/svg';
+function lineChart(svg, series, opt) {
+ const W = svg.clientWidth || 300, H = +svg.getAttribute('height');
+ const pl = 34, pr = opt.pr || 70, pt = 12, pb = 24;
+ const xs = series.flatMap(s => s.pts.map(p => p[0])), ys = series.flatMap(s => s.pts.map(p => p[1]));
+ const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+ const X = x => pl + (x - x0) / (x1 - x0 || 1) * (W - pl - pr), Y = y => pt + (1 - (y - y0) / (y1 - y0 || 1)) * (H - pt - pb);
+ let g = `<line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" stroke="currentColor" stroke-opacity=".2"/>`;
+ g += `<text x="${pl - 6}" y="${Y(y1) + 4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".6">${y1.toFixed(1)}</text><text x="${pl - 6}" y="${Y(y0) + 4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".6">${y0.toFixed(1)}</text>`;
+ g += `<text x="${pl}" y="${H - 6}" font-size="13" fill="currentColor" opacity=".6">${opt.xl}</text>`;
+ series.forEach(s => {
+  const d = s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" pathLength="1" class="draw"/>`;
+  const l = s.pts[s.pts.length - 1];
+  g += `<text x="${X(l[0]) + 6}" y="${Y(l[1]) + (s.dy || 4)}" font-size="13" font-weight="600" fill="${s.c}">${s.n}</text>`;
+ });
+ if (opt.best) { const [bx, by] = opt.best; g += `<circle cx="${X(bx)}" cy="${Y(by)}" r="5.5" fill="#c2185b" stroke="#fff" stroke-width="2"/>`; }
+ svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+ svg.innerHTML = g;
+}
+const mini = $('#mini');
+const MODELS = [['Encoder', 'encoder'], ['Decoder', 'decoder'], ['Encoder–decoder', 'seq2seq']];
+mini.innerHTML = MODELS.map(([n, k]) => `<div><p>${n}</p><svg height="130" data-k="${k}"></svg></div>`).join('');
+const drawMini = () => mini.querySelectorAll('svg').forEach(svg => {
+ const h = D.curves[svg.dataset.k], b = h.best;
+ const tr = h.train.map((v, i) => [i + 1, v]), va = h.val.map((v, i) => [i + 1, v]);
+ const trEnd = tr[tr.length - 1][1], vaEnd = va[va.length - 1][1];
+ lineChart(svg, [{pts: tr, c: '#0a2540', n: 'train', dy: trEnd < vaEnd ? 12 : -2}, {pts: va, c: '#c2185b', n: 'val', dy: trEnd < vaEnd ? -2 : 12}], {pr: 40, xl: 'epoch', best: [b, h.val[b - 1]]});
+});
+const lc = $('#lcurve');
+const drawLC = () => {
+ const ev = [], seen = new Set();
+ D.curves.lora_eval.forEach(p => { if (!seen.has(p[0])) { seen.add(p[0]); ev.push(p); } });
+ lineChart(lc, [{pts: D.curves.lora_train, c: '#0a2540', n: 'train', dy: 14}, {pts: ev, c: '#c2185b', n: 'validation', dy: -4}], {pr: 84, xl: 'step'});
+};
+const ro = new ResizeObserver(() => { drawMini(); drawLC(); drawThr(); });
+ro.observe(mini); ro.observe(lc);
+
+/* Phase 2 steps */
+const STEPS = [['Parse', 'PyMuPDF, 8 section types'], ['Chunk', '200 words, 40 overlap'], ['Search', 'bge-small + BM25'], ['Fuse', 'reciprocal rank, k = 60'], ['Route', 'named papers, section boost ×1.25'], ['Gate', 'refuse below 0.64'], ['Answer', 'Qwen2.5-1.5B, cite every claim'], ['Verify', 'each claim against its passage']];
+$('#steps').innerHTML = STEPS.map(s => `<div class="st"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+const DSTEPS = [['Draft', 'Qwen2.5-7B teacher'], ['Filter', 'drop ungrounded drafts'], ['599 examples', '428 Q&A · 82 related work · 89 refusals'], ['Team review', '60 checked: 40 kept, 17 fixed, 3 removed, after training']];
+$('#dsteps').innerHTML = DSTEPS.map(s => `<div class="st"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+
+/* threshold */
+const thr = $('#thr'), tr = $('#tau-r');
+function drawThr() {
+ const t = +tr.value, X = v => tauPos(v);
+ const A = D.curves.dev_ans, U = D.curves.dev_un;
+ const kept = A.filter(v => v >= t).length, stop = U.filter(v => v < t).length;
+ let h = '<div class="row" style="top:30px"></div><div class="row" style="top:84px"></div><span class="rl" style="top:4px">Answerable</span><span class="rl" style="top:58px">Off-topic</span>';
+ A.forEach(v => h += `<span class="dot a${v < t ? ' out' : ''}" style="left:${X(v)}%;top:31px"></span>`);
+ U.forEach(v => h += `<span class="dot u${v < t ? ' out' : ''}" style="left:${X(v)}%;top:85px"></span>`);
+ h += `<div class="line" style="left:${X(t)}%"><span>τ = ${t.toFixed(3).replace(/0$/, '')}</span></div>`;
+ thr.innerHTML = h;
+ $('#trd').innerHTML = `Answers <b>${kept} of 10</b> answerable questions and refuses <b>${stop} of 10</b> off-topic ones.${t === TAU ? ' Our choice: 0.64 sits in the gap between 0.618 and 0.662.' : ''}`;
+}
+tr.addEventListener('input', drawThr);
+
+/* retrieval bars */
+const RB = [['Dense only', [.683, .537, .373]], ['BM25 only', [.821, .750, .544]], ['Hybrid (both, fused)', [.771, .750, .515]], ['Hybrid + paper routing', [.817, .783, .536]], ['Hybrid + routing + section boost', [.867, .833, .584]], ['Same, 320-word passages', [.933, .908, .602]], ['Same, MiniLM embeddings', [.683, .525, .397]]];
+let rk = 0;
+function drawRB() {
+ const best = Math.max(...RB.map(r => r[1][rk]));
+ $('#rbars').innerHTML = RB.map(r => `<div class="br${r[1][rk] === best ? ' best' : ''}"><span>${r[0]}</span><i style="width:${r[1][rk] * 100}%"></i><span>${r[1][rk].toFixed(3)}</span></div>`).join('');
+}
+$('#rmet').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; rk = +b.dataset.k; $('#rmet').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRB(); });
+drawRB();
+
+$('#waffle').innerHTML = Array.from({length: 100}, (_, i) => `<i class="${i < 2 ? 'on' : ''}"></i>`).join('');
+
+/* results */
+const CMP = [
+ ['Answers in the citation format', 'raw model output', .565, .978, 1, 1],
+ ['Citations naming the right paper and section', '', .427, .662, 1, 1],
+ ['Citations naming the right paper', '', .872, 1, 1, 1],
+ ['Claims supported by the cited passage', 'checked by the verifier', .494, .789, 1, 1],
+ ['Answers that needed citation repair', 'lower is better', .487, 0, -1, 1],
+ ['Off-topic questions refused', '6 questions', .833, 1, 1, 1],
+ ['Answerable questions wrongly refused', 'lower is better · 1 vs 2 of 40', .025, .05, -1, 1],
+ ['Seconds per answer', 'lower is better', 2.073, 1.445, -1, 2.2],
+ ['Citations pointing at a retrieved passage', '', .859, 1, 1, 1],
+ ['Gold paper cited', 'recall', .872, .987, 1, 1],
+ ['Answers mixing up two papers', 'lower is better', .009, 0, -1, 1],
+ ['Final citation precision', 'after the guardrail repairs tags', .573, .662, 1, 1],
+ ['ROUGE-L against the reference', '', .343, .380, 1, 1],
+ ['BERTScore F1', '', .807, .824, 1, 1],
+ ['Judge: faithfulness', 'LLM judge, 1 to 5', 4.487, 4.316, 1, 5],
+ ['Judge: citation accuracy', 'LLM judge, 1 to 5', 4.846, 4.789, 1, 5],
+ ['Judge: relevance', 'LLM judge, 1 to 5', 4.897, 4.789, 1, 5]
+];
+const fmt = (v, s) => s === 2.2 ? v.toFixed(2) + ' s' : v.toFixed(3);
+$('#cmp').innerHTML = CMP.map((r, i) => {
+ const [n, sub, b, q, dir, sc] = r, dlt = q - b, good = dlt * dir > 0, same = Math.abs(dlt) < 1e-9;
+ const wb = b / sc * 100, wq = q / sc * 100;
+ const lab = (w, v, name) => `<em class="${w > 30 ? 'in' : ''}" style="${w > 30 ? 'left:0' : `left:${w}%`}">${i === 0 ? name + ' ' : ''}${fmt(v, sc)}</em>`;
+ return `<div class="cr${i > 7 ? ' extra' : ''}"><div class="nm">${n}${sub ? `<small>${sub}</small>` : ''}</div><div class="bb"><div class="b0"><i style="width:${wb}%"></i>${lab(wb, b, 'Base')}</div><div class="b1"><i style="width:${wq}%"></i>${lab(wq, q, 'QLoRA')}</div></div><div class="dl ${good ? 'up' : 'down'}"><b>${dlt > 0 ? '+' : dlt < 0 ? '−' : ''}${Math.abs(dlt).toFixed(sc === 2.2 ? 2 : 3)}</b>${same ? '' : good ? 'better' : 'worse'}</div></div>`;
+}).join('');
+$('#more').addEventListener('click', e => { const on = $('#cmp').classList.toggle('all'); e.currentTarget.textContent = on ? 'Show the 8 key metrics' : 'Show all 17 metrics'; e.currentTarget.setAttribute('aria-expanded', String(on)); });
+if (!RM && 'IntersectionObserver' in window) {
+ const bars = document.querySelectorAll('.cr .bb i, .br i');
+ const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { const el = en.target, w = el.style.width; el.style.transition = 'none'; el.style.width = '0'; el.offsetWidth; el.style.transition = ''; el.style.width = w; io.unobserve(el); } }), {threshold: .4});
+ bars.forEach(b => io.observe(b));
+}
+
+/* card glow follows the pointer */
+document.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.card'); if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); } }, {passive: true});
+
+/* custom cursor */
+if (matchMedia('(hover: hover) and (pointer: fine)').matches && !RM) {
+ const dot = $('#cdot'), ring = $('#cring');
+ let mx = -100, my = -100, rx = -100, ry = -100, on = false;
+ document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  mx = e.clientX; my = e.clientY;
+  if (!on) { on = true; rx = mx; ry = my; document.documentElement.classList.add('cur'); }
+  const t = e.target, txt = t.closest && t.closest('input[type=search]');
+  const link = t.closest && t.closest('a, button, input[type=range], [role=tab], .ev li, .mask [data-r], .st');
+  const stage = t.id === 'gl';
+  ring.className = (stage ? 'stage' : link ? 'link' : '') + (t.closest && t.closest('.sky, .team') ? ' dark' : '') + (txt ? ' hide' : '');
+  dot.className = txt ? 'hide' : '';
+  dot.style.transform = `translate3d(${mx}px,${my}px,0)`;
+ }, {passive: true});
+ document.documentElement.addEventListener('pointerleave', () => { on = false; document.documentElement.classList.remove('cur'); });
+ document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') return;
+  const b = document.createElement('div'); b.className = 'burst'; b.style.left = e.clientX + 'px'; b.style.top = e.clientY + 'px';
+  document.body.appendChild(b); setTimeout(() => b.remove(), 650);
+ });
+ const loop = () => { rx += (mx - rx) * .2; ry += (my - ry) * .2; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; requestAnimationFrame(loop); };
+ loop();
+}
+
+try { const s = JSON.parse(localStorage.getItem('cop-sel')); if (s && D.demo[s.q] && /^(base|lora)$/.test(s.m)) { st.q = s.q; st.m = s.m; } } catch (e) {}
+const h = window.claude?.hot;
+h?.snapshot?.(() => ({q: st.q, m: st.m, tau: tr.value}));
+const boot = d => { if (d && D.demo[d.q]) { st.q = d.q; st.m = d.m === 'base' ? 'base' : 'lora'; if (d.tau) tr.value = d.tau; } drawThr(); render(true); };
+if (h?.ready) h.ready(boot); else boot(null);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const stage = document.getElementById('stage');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!window.THREE) { stage.classList.add('nogl'); } else {
+const D = JSON.parse(document.getElementById('data').textContent);
+const T = THREE, canvas = document.getElementById('gl'), labels = document.getElementById('labels'), tip = document.getElementById('tip');
+let renderer;
+try { renderer = new T.WebGLRenderer({canvas, antialias: true, alpha: true, preserveDrawingBuffer: true}); } catch (e) { renderer = null; }
+if (!renderer) { stage.classList.add('nogl'); } else {
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(45, 1, .1, 200), group = new T.Group();
+scene.add(group);
+
+const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const R = mul(20261220), gs = () => { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); };
+const fib = (i, n) => { const y = 1 - (i + .5) / n * 2, r = Math.sqrt(1 - y * y), th = i * 2.39996; return [Math.cos(th) * r, y, Math.sin(th) * r]; };
+const REG = [
+ {name: 'Retrieval and RAG', c: [-6.4, .4, .6], col: [.56, .83, 1], ids: ['RAG', 'DPR', 'REALM', 'FiD', 'RETRO', 'Atlas', 'Self-RAG', 'ColBERT', 'HyDE', 'BEIR', 'Sentence-BERT', 'E5', 'C-Pack', 'FAISS', 'Lost-in-the-Middle', 'RAGAS', 'RAG-Survey']},
+ {name: 'Parameter-efficient tuning', c: [6.2, 1.2, -.8], col: [.86, .94, 1], ids: ['LoRA', 'QLoRA', 'Adapters', 'Prefix-Tuning', 'Prompt-Tuning', 'P-Tuning-v2', 'AdaLoRA', 'DoRA', 'LLM.int8', 'GPTQ']},
+ {name: 'Instruction and alignment', c: [1.4, -5.4, 1.4], col: [.68, .87, 1], ids: ['InstructGPT', 'FLAN', 'Flan-T5', 'Self-Instruct', 'DPO', 'LLM-as-a-Judge', 'Chain-of-Thought', 'ReAct']},
+ {name: 'Foundation models', c: [-1, 5.4, -2.4], col: [1, 1, 1], ids: ['Transformer', 'BERT', 'RoBERTa', 'LLaMA', 'FlashAttention']}
+];
+const SECS = ['Abstract', 'Introduction', 'Related Work', 'Method', 'Results', 'Discussion', 'Conclusion', 'Appendix'];
+const SDIR = SECS.map((_, i) => fib(i, SECS.length));
+const byShort = Object.fromEntries(D.papers.map(p => [p.short, p]));
+const P = [], pos = [], from = [], col = [], size = [], seed = [], owner = [], osec = [];
+REG.forEach(rg => {
+ const rr = .9 + .55 * Math.sqrt(rg.ids.length);
+ rg.ids.forEach((s, k) => {
+  const p = byShort[s]; if (!p) return;
+  const f = fib(k, rg.ids.length), c = [rg.c[0] + f[0] * rr + gs() * .25, rg.c[1] + f[1] * rr + gs() * .25, rg.c[2] + f[2] * rr + gs() * .25];
+  const sig = .2 + .042 * Math.sqrt(p.chunks), rec = {p, c, sig, reg: rg, idx: {}};
+  P.push(rec);
+  SECS.forEach((sec, si) => {
+   const n = p.secs[sec] || 0; rec.idx[sec] = [];
+   for (let j = 0; j < n; j++) {
+    const d = SDIR[si];
+    pos.push(c[0] + d[0] * sig * .9 + gs() * sig * .55, c[1] + d[1] * sig * .9 + gs() * sig * .55, c[2] + d[2] * sig * .9 + gs() * sig * .55);
+    const a = R() * 6.283, b = Math.acos(2 * R() - 1), r0 = 26 + R() * 10;
+    from.push(Math.sin(b) * Math.cos(a) * r0, Math.sin(b) * Math.sin(a) * r0, Math.cos(b) * r0);
+    const sh = .72 + .28 * R(); col.push(rg.col[0] * sh, rg.col[1] * sh, rg.col[2] * sh);
+    size.push(.8 + R() * .7); seed.push(R());
+    rec.idx[sec].push(owner.length); owner.push(P.length - 1); osec.push(si);
+   }
+  });
+ });
+});
+const N = owner.length;
+const hi = new Float32Array(N), hiT = new Float32Array(N);
+const geo = new T.BufferGeometry();
+geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+geo.setAttribute('aFrom', new T.Float32BufferAttribute(from, 3));
+geo.setAttribute('aColor', new T.Float32BufferAttribute(col, 3));
+geo.setAttribute('aSize', new T.Float32BufferAttribute(size, 1));
+geo.setAttribute('aSeed', new T.Float32BufferAttribute(seed, 1));
+const hiAttr = new T.BufferAttribute(hi, 1); hiAttr.setUsage(T.DynamicDrawUsage); geo.setAttribute('aHi', hiAttr);
+const U = {uTime: {value: 0}, uIntro: {value: RM ? 1 : 0}, uPulse: {value: -10}, uPx: {value: renderer.getPixelRatio()}, uDim: {value: 1}, uMouse: {value: new T.Vector2(-999, -999)}, uRes: {value: new T.Vector2(1, 1)}};
+const mat = new T.ShaderMaterial({uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+ vertexShader: `attribute vec3 aFrom;attribute vec3 aColor;attribute float aSize;attribute float aSeed;attribute float aHi;
+ uniform float uTime,uIntro,uPulse,uPx,uDim;uniform vec2 uMouse,uRes;varying vec3 vC;varying float vA;
+ void main(){float k=clamp(uIntro*1.5-aSeed*.5,0.,1.);k=1.-pow(1.-k,3.);vec3 p=mix(aFrom,position,k);
+ vec4 mv=modelViewMatrix*vec4(p,1.);vec4 cl=projectionMatrix*mv;vec2 sc=(cl.xy/cl.w*.5+.5)*uRes;
+ float pr=smoothstep(150.,0.,distance(sc,uMouse));float wv=exp(-pow((length(p)-uPulse)/1.3,2.));
+ float h=aHi<1.5?aHi:0.,f=aHi>1.5?aHi-2.:0.;float tw=.8+.2*sin(uTime*1.7+aSeed*40.);
+ gl_PointSize=aSize*uPx*(tw+pr*1.3+wv*1.6+h*2.4+f*2.)*(105./-mv.z);gl_Position=cl;
+ vec3 c=mix(aColor,vec3(1.),pr*.55+wv*.6);c=mix(c,vec3(1.,.36,.54),h);c=mix(c,vec3(1.),f);vC=c;
+ vA=clamp((.85+pr*.4+wv*.6)*uDim+h+f,0.,1.);}`,
+ fragmentShader: `varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=pow(1.-d*2.,1.5);gl_FragColor=vec4(vC,a*vA);}`
+});
+group.add(new T.Points(geo, mat));
+
+/* query node */
+const qn = new T.Mesh(new T.SphereGeometry(.2, 24, 16), new T.MeshBasicMaterial({color: 0xffffff}));
+const ringM = new T.MeshBasicMaterial({color: 0xff5c8a, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false});
+const ring = new T.Mesh(new T.RingGeometry(.34, .4, 64), ringM);
+scene.add(qn); scene.add(ring);
+const halo = new T.Mesh(new T.RingGeometry(.5, .52, 64), new T.MeshBasicMaterial({color: 0x8fd3ff, transparent: true, opacity: .35, side: T.DoubleSide}));
+scene.add(halo);
+
+/* beams and packets */
+let beams = [], sel = null, selT0 = 0, focusK = null, findSet = null, pinned = null;
+const pk = new T.BufferGeometry(); const pkPos = new Float32Array(3 * 24); pk.setAttribute('position', new T.BufferAttribute(pkPos, 3));
+const pkM = new T.ShaderMaterial({uniforms: {uPx: U.uPx, uC: {value: new T.Color(0xff5c8a)}}, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+ vertexShader: 'uniform float uPx;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=11.*uPx*(20./-mv.z);gl_Position=projectionMatrix*mv;}',
+ fragmentShader: 'uniform vec3 uC;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(mix(vec3(1.),uC,d*2.),1.-d*2.);}'});
+const pkPts = new T.Points(pk, pkM); pk.setDrawRange(0, 0); group.add(pkPts);
+
+const lbl = [];
+const mkLabel = (cls, html) => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = html; labels.appendChild(e); return e; };
+const regL = REG.map(rg => ({el: mkLabel('reg', rg.name), v: new T.Vector3(...rg.c), off: [0, 0], center: true}));
+REG.forEach((rg, i) => { const r = .9 + .55 * Math.sqrt(rg.ids.length); regL[i].v.set(rg.c[0], rg.c[1] + r + 1.1, rg.c[2]); });
+let dyn = [];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const SH = {'Related Work': 'Related', 'Introduction': 'Intro', 'Conclusion': 'Concl.'};
+
+function clearSel() { beams.forEach(b => { group.remove(b.line); b.line.geometry.dispose(); }); beams = []; dyn.forEach(l => l.el.remove()); dyn = []; }
+function pointFor(ev, used) {
+ const rec = P.find(r => r.p.id === ev.pid); if (!rec) return null;
+ const arr = rec.idx[ev.sec] && rec.idx[ev.sec].length ? rec.idx[ev.sec] : Object.values(rec.idx).flat();
+ let k = (ev.page * 7) % arr.length, tries = 0;
+ while (used.has(arr[k]) && tries++ < arr.length) k = (k + 1) % arr.length;
+ used.add(arr[k]); return arr[k];
+}
+function select(d, m, animate) {
+ clearSel(); hiT.fill(0);
+ const low = d.conf < .64, used = new Set();
+ sel = {d, m, low, items: []};
+ (d.ev || []).forEach((ev, i) => {
+  const pi = pointFor(ev, used); if (pi == null) return;
+  const to = new T.Vector3(pos[pi * 3], pos[pi * 3 + 1], pos[pi * 3 + 2]);
+  const g = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]);
+  const lm = low ? new T.LineDashedMaterial({color: 0x8fd3ff, dashSize: .25, gapSize: .2, transparent: true, opacity: .5}) : new T.LineBasicMaterial({color: 0xff5c8a, transparent: true, opacity: .9, blending: T.AdditiveBlending});
+  const line = new T.Line(g, lm); group.add(line);
+  beams.push({line, to, i, pi, key: ev.pid + '|' + ev.sec});
+  if (!low) hiT[pi] = 1;
+  const rec = P[owner[pi]];
+  const el = mkLabel('evl' + (low ? ' dash' : ''), `${esc(rec.p.short)} · ${esc(SH[ev.sec] || ev.sec)} · ${ev.sim.toFixed(3)}`);
+  el.style.opacity = 0;
+  dyn.push({el, v: to, off: [10, -10], ev: i, key: ev.pid + '|' + ev.sec});
+  sel.items.push(pi);
+ });
+ selT0 = performance.now() - (animate && !RM ? 0 : 5000);
+ U.uDim.value = .55;
+ }
+window.addEventListener('cop:select', e => select(e.detail.d, e.detail.m, e.detail.animate));
+window.addEventListener('cop:focus', e => { focusK = e.detail; });
+
+/* hover, drag, pin */
+let W = 1, H = 1, rotX = .12, rotY = -.35, tX = .12, tY = -.35, drag = null, mouse = null, moved = false, hoverPi = -1, auto = 0;
+const proj = new T.Vector3(), mvp = new T.Matrix4();
+function resize() {
+ const r = stage.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
+ renderer.setSize(W, H, false); camera.aspect = W / H;
+ camera.position.set(0, 0, 20 * Math.max(1, 1.1 / camera.aspect)); camera.updateProjectionMatrix();
+ U.uRes.value.set(W * renderer.getPixelRatio(), H * renderer.getPixelRatio());
+}
+const rso = new ResizeObserver(resize); rso.observe(stage); resize();
+canvas.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, tx: tX, ty: tY}; moved = false; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+ const r = canvas.getBoundingClientRect(); mouse = [e.clientX - r.left, e.clientY - r.top];
+ U.uMouse.value.set(mouse[0] * renderer.getPixelRatio(), (H - mouse[1]) * renderer.getPixelRatio());
+ if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; tY = drag.ty + dx * .006; tX = Math.max(-1.1, Math.min(1.1, drag.tx + dy * .004)); }
+});
+canvas.addEventListener('pointerup', () => { if (!moved && hoverPi >= 0) pin(owner[hoverPi]); drag = null; });
+canvas.addEventListener('pointerleave', () => { mouse = null; U.uMouse.value.set(-999, -999); tip.style.opacity = 0; hoverPi = -1; });
+const paperEl = document.getElementById('paper');
+function pin(pi) {
+ pinned = pi; const rec = P[pi], p = rec.p, mx = Math.max(...Object.values(p.secs));
+ paperEl.innerHTML = `<button class="x" aria-label="Close">×</button><h3>${esc(p.short)}</h3><p class="pid">arXiv ${esc(p.id)} · ${p.chunks} passages · ${esc(rec.reg.name)}</p>` + SECS.filter(s => p.secs[s]).map(s => `<div class="srow"><span>${s}</span><i style="width:${p.secs[s] / mx * 100}%"></i><span>${p.secs[s]}</span></div>`).join('');
+ paperEl.hidden = false; paperEl.querySelector('.x').onclick = () => { paperEl.hidden = true; pinned = null; };
+}
+const find = document.getElementById('find'), hint = document.getElementById('hint');
+find.addEventListener('input', () => {
+ const q = find.value.trim().toLowerCase();
+ dyn.filter(l => l.find).forEach(l => l.el.remove()); dyn = dyn.filter(l => !l.find);
+ if (!q) { findSet = null; hint.textContent = 'Drag to turn · hover a point · click to pin its paper'; return; }
+ const hits = P.map((r, i) => [r, i]).filter(([r]) => r.p.short.toLowerCase().includes(q) || r.p.id.includes(q));
+ findSet = new Set(hits.map(h => h[1]));
+ hits.forEach(([r]) => dyn.push({el: mkLabel('pp', esc(r.p.short)), v: new T.Vector3(r.c[0], r.c[1] + r.sig * 2.4, r.c[2]), off: [0, 0], center: true, find: true}));
+ hint.textContent = hits.length ? `${hits.length} paper${hits.length > 1 ? 's' : ''} found` : `No paper matches “${find.value.trim()}”`;
+});
+
+const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }, {threshold: 0}); let visible = true; io.observe(stage);
+let last = performance.now(), t0 = last;
+function place(l) {
+ proj.copy(l.v).applyMatrix4(group.matrixWorld).project(camera);
+ if (proj.z > 1) { l.el.style.display = 'none'; return null; }
+ l.el.style.display = '';
+ let x = (proj.x * .5 + .5) * W, y = (-proj.y * .5 + .5) * H;
+ return [x, y];
+}
+function frame(now) {
+ requestAnimationFrame(frame);
+ if (!visible) { last = now; return; }
+ const dt = Math.min(.05, (now - last) / 1000); last = now;
+ const t = (now - t0) / 1000;
+ U.uTime.value = t;
+ if (!RM) U.uIntro.value = Math.min(1, t / 2.4);
+ if (!drag && !RM) { auto += dt * .045; }
+ const par = mouse && !drag ? [(mouse[1] / H - .5) * .12, (mouse[0] / W - .5) * .2] : [0, 0];
+ rotX += (tX + par[0] - rotX) * .06; rotY += (tY + auto + par[1] - rotY) * .06;
+ group.rotation.set(rotX, rotY, 0);
+ group.updateMatrixWorld();
+ /* selection timeline */
+ const st = (now - selT0) / 1000 - (U.uIntro.value < 1 ? 2.2 - t : 0);
+ U.uPulse.value = sel && !RM && st < 1.6 ? st * 9 : -10;
+ const pr = sel ? Math.max(0, Math.min(1, (st - .5) / .8)) : 0;
+ beams.forEach((b, i) => {
+  const k = Math.max(0, Math.min(1, pr * 1.6 - i * .12)), e = 1 - Math.pow(1 - k, 3);
+  const a = b.line.geometry.attributes.position; a.setXYZ(1, b.to.x * e, b.to.y * e, b.to.z * e); a.needsUpdate = true;
+  if (sel.low) b.line.computeLineDistances();
+  b.line.material.opacity = (sel.low ? .5 : .9) * (focusK && focusK !== b.key ? .25 : 1);
+ });
+ dyn.forEach(l => { if (l.ev != null) l.el.style.opacity = pr >= 1 ? (focusK && focusK !== l.key ? .3 : 1) : 0; });
+ /* packets */
+ if (sel && !sel.low && pr >= 1 && !RM) {
+  let n = 0; beams.forEach((b, i) => { for (let j = 0; j < 3; j++) { const f = ((t * .45 + j / 3 + i * .13) % 1); pkPos[n * 3] = b.to.x * f; pkPos[n * 3 + 1] = b.to.y * f; pkPos[n * 3 + 2] = b.to.z * f; n++; } });
+  pk.attributes.position.needsUpdate = true; pk.setDrawRange(0, n);
+ } else pk.setDrawRange(0, 0);
+ /* highlight targets */
+ for (const b of beams) hiT[b.pi] = sel.low ? 0 : (focusK ? (focusK === b.key ? 1 : .35) : 1);
+ if (pr < 1) for (const b of beams) hiT[b.pi] = 0;
+ if (findSet || pinned != null) for (let i = 0; i < N; i++) { const o = owner[i]; if ((findSet && findSet.has(o)) || o === pinned) hiT[i] = Math.max(hiT[i], 2.6); else if (hiT[i] > 1.5) hiT[i] = 0; }
+ else for (let i = 0; i < N; i++) if (hiT[i] > 1.5) hiT[i] = 0;
+ if (hoverPi >= 0) hiT[hoverPi] = 2.9;
+ let ch = false;
+ for (let i = 0; i < N; i++) { const d = hiT[i] - hi[i]; if (Math.abs(d) > .002) { hi[i] += d * .12; ch = true; } }
+ if (ch) hiAttr.needsUpdate = true;
+ U.uDim.value += ((sel && !sel.low && pr >= 1 ? .6 : 1) - U.uDim.value) * .05;
+ /* query node */
+ const pulse = sel ? Math.max(0, 1 - st / 1.4) : 0;
+ const s = 1 + (sel && sel.low ? .3 * Math.sin(t * 6) * Math.max(0, 1 - st / 3) : 0);
+ qn.scale.setScalar(s); qn.material.color.set(sel && sel.low ? 0x8fd3ff : 0xffffff);
+ ring.quaternion.copy(camera.quaternion); halo.quaternion.copy(camera.quaternion);
+ ring.scale.setScalar(1 + (1 - pulse) * 10); ringM.opacity = pulse * .9;
+ halo.scale.setScalar(1 + .08 * Math.sin(t * 2));
+ renderer.render(scene, camera);
+ /* labels */
+ regL.forEach(l => { const p = place(l); if (p) l.el.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; });
+ const placed = [];
+ dyn.forEach(l => { const p = place(l); if (!p) return; let [x, y] = p; if (l.center) { l.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; return; }
+  x += l.off[0]; y += l.off[1];
+  for (const q of placed) if (Math.abs(q[0] - x) < 170 && Math.abs(q[1] - y) < 24) y = q[1] + 25;
+  const flip = x > W - 230; placed.push([x, y]); l.el.style.transform = flip ? `translate(${x - 20}px,${y}px) translate(-100%,-50%)` : `translate(${x}px,${y}px) translate(0,-50%)`; });
+ /* hover pick */
+ if (mouse && !drag) {
+  mvp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(group.matrixWorld);
+  let best = -1, bd = 196;
+  for (let i = 0; i < N; i++) { proj.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).applyMatrix4(mvp); const x = (proj.x * .5 + .5) * W - mouse[0], y = (-proj.y * .5 + .5) * H - mouse[1], d = x * x + y * y; if (d < bd) { bd = d; best = i; } }
+  if (best !== hoverPi) {
+   hoverPi = best;
+   const bk = best >= 0 ? beams.find(b => b.pi === best) : null;
+   window.dispatchEvent(new CustomEvent('cop:hoverev', {detail: bk ? bk.key : null}));
+   if (best >= 0) { const rec = P[owner[best]]; tip.innerHTML = `${esc(rec.p.short)} · ${SECS[osec[best]]}<small>arXiv ${esc(rec.p.id)} · ${rec.p.chunks} passages</small>`; tip.style.opacity = 1; }
+   else tip.style.opacity = 0;
+  }
+  if (hoverPi >= 0) tip.style.transform = `translate(${Math.min(mouse[0] + 16, W - 220)}px,${mouse[1] + 18}px)`;
+ }
+}
+requestAnimationFrame(frame);
+if (window.copState) window.copRender(true);
+}
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "w320",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "pooling": "cls",
+  "dim": 384,
+  "n_chunks": 1820,
+  "chunks_source": "/tmp/rc_data/processed/chunks_w320.jsonl",
+  "seconds": 9.5
+}

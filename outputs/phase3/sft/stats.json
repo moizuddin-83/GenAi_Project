@@ -1,0 +1,24 @@
+{
+  "total": 599,
+  "train": 539,
+  "val": 60,
+  "per_type": {
+    "qa": 428,
+    "synthesis": 82,
+    "refusal_missing_paper": 54,
+    "refusal_off_topic": 35
+  },
+  "teacher": "Qwen/Qwen2.5-7B-Instruct",
+  "rejections": {
+    "meta/duplicate": 15,
+    "length/format": 20,
+    "ungrounded": 25,
+    "bad_json": 9,
+    "syn_too_short": 37,
+    "syn_too_many_unsupported_sentences": 35,
+    "syn_bad_json": 2
+  },
+  "banned_chunks": 209,
+  "qa_drafts": 788,
+  "synthesis_drafts": 156
+}

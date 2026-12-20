@@ -1,0 +1,9 @@
+{
+  "name": "w200_minilm",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "pooling": "mean",
+  "dim": 384,
+  "n_chunks": 2734,
+  "chunks_source": "/tmp/rc_data/processed/chunks_w200.jsonl",
+  "seconds": 12.8
+}

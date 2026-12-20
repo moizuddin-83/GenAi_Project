@@ -1,0 +1,17 @@
+{
+ "id": "izmo2004/ds462-research-copilot-demo",
+ "title": "DS462 Research Copilot Demo",
+ "code_file": "research_copilot_demo.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": "true",
+ "enable_gpu": "true",
+ "enable_tpu": "false",
+ "enable_internet": "true",
+ "dataset_sources": [],
+ "competition_sources": [],
+ "kernel_sources": [
+  "izmo2004/ds462-research-copilot"
+ ],
+ "model_sources": []
+}

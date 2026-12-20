@@ -1,0 +1,48 @@
+{
+  "test_accuracy": 0.8333333333333334,
+  "macro_f1": 0.8296553933323928,
+  "per_class_f1": {
+    "NLP": 0.8057553956834532,
+    "CV": 0.9019607843137255,
+    "ML": 0.78125
+  },
+  "majority_baseline": 0.3476190476190476,
+  "confusion_matrix": [
+    [
+      56,
+      7,
+      9
+    ],
+    [
+      0,
+      69,
+      4
+    ],
+    [
+      11,
+      4,
+      50
+    ]
+  ],
+  "labels": [
+    "NLP",
+    "CV",
+    "ML"
+  ],
+  "best_val_loss": 0.4667206122761681,
+  "params": 1936003,
+  "config": {
+    "epochs": 15,
+    "d_model": 128,
+    "n_heads": 4,
+    "n_layers": 2,
+    "d_ff": 512,
+    "max_len": 256,
+    "vocab_size": 12000,
+    "batch_size": 32,
+    "lr": 0.0005,
+    "dropout": 0.1,
+    "seed": 0,
+    "quick": false
+  }
+}

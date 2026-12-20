@@ -1,0 +1,566 @@
+[
+{
+"kind": "normal",
+"q": "What problem does QLoRA solve, and which techniques does it introduce?",
+"base": "It introduces two key techniques: 4-bit NormalFloat (NF4) quantization and Double Quantization [2305.14314, Method]. Additionally, it uses Paged Optimizers to prevent memory spikes during gradient checkpointing, addressing the challenge of out-of-memory errors that previously hindered finetuning on single machines [2305.14314, Method].",
+"lora": "QLoRA solves the problem of efficient finetuning of quantized large language models (LLMs) by introducing 4-bit NormalFloat (NF4) quantization and Double Quantization [2305.14314, Method]. Additionally, it introduces Paged Optimizers to prevent memory spikes during gradient checkpointing, which makes finetuning on a single machine difficult for large models [2305.14314, Method].",
+"conf": 0.698,
+"papers": [
+"2305.14314"
+],
+"sections": [],
+"base_fallback": null,
+"base_support": [
+33,
+3,
+0
+],
+"ev": [
+{
+"pid": "2305.14314",
+"sec": "Method",
+"paper": "QLoRA",
+"head": "3 QLORA Finetuning",
+"page": 4,
+"sim": 0.666
+},
+{
+"pid": "2305.14314",
+"sec": "Discussion",
+"paper": "QLoRA",
+"head": "9 Broader Impacts",
+"page": 16,
+"sim": 0.698
+},
+{
+"pid": "2305.14314",
+"sec": "Discussion",
+"paper": "QLoRA",
+"head": "9 Broader Impacts",
+"page": 16,
+"sim": 0.689
+},
+{
+"pid": "2305.14314",
+"sec": "Method",
+"paper": "QLoRA",
+"head": "3 QLORA Finetuning",
+"page": 5,
+"sim": 0.69
+},
+{
+"pid": "2305.14314",
+"sec": "Method",
+"paper": "QLoRA",
+"head": "4 QLoRA vs. Standard Finetuning",
+"page": 5,
+"sim": 0.678
+}
+],
+"lora_fallback": null,
+"lora_support": [
+100,
+2,
+0
+]
+},
+{
+"kind": "normal",
+"q": "Which baselines does the DPR paper compare against?",
+"base": "Specifically, it states that \"Our DPR-based models outperform the previous state-of-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.\" Additionally, it mentions that \"Both methods include additional pretraining tasks and employ an expensive end-to-end training regime, but DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.\" [2004.04906, Results]",
+"lora": "The DPR paper compares against the BM25 baseline [2004.04906, Results].",
+"conf": 0.666,
+"papers": [
+"2004.04906"
+],
+"sections": [
+"Results",
+"Abstract"
+],
+"base_fallback": null,
+"base_support": [
+50,
+2,
+0
+],
+"ev": [
+{
+"pid": "2004.04906",
+"sec": "Results",
+"paper": "DPR",
+"head": "5.3 Qualitative Analysis",
+"page": 7,
+"sim": 0.666
+},
+{
+"pid": "2004.04906",
+"sec": "Results",
+"paper": "DPR",
+"head": "6.2 Results",
+"page": 8,
+"sim": 0.648
+},
+{
+"pid": "2004.04906",
+"sec": "Results",
+"paper": "DPR",
+"head": "5 Experiments: Passage Retrieval",
+"page": 4,
+"sim": 0.646
+},
+{
+"pid": "2004.04906",
+"sec": "Results",
+"paper": "DPR",
+"head": "6.2 Results",
+"page": 8,
+"sim": 0.621
+},
+{
+"pid": "2004.04906",
+"sec": "Results",
+"paper": "DPR",
+"head": "5.2 Ablation Study on Model Training",
+"page": 6,
+"sim": 0.638
+}
+],
+"lora_fallback": null,
+"lora_support": [
+100,
+1,
+0
+]
+},
+{
+"kind": "normal",
+"q": "What limitations does the Self-RAG paper acknowledge?",
+"base": "It also notes that while the method shows significant improvements in terms of performance, factuality, and citation accuracy, it can still generate outputs that are not fully supported by the citations [2310.11511, Conclusion]. Additionally, the work aims to improve the factuality of LLM outputs but recognizes that it can still generate outputs that are not fully supported by the citations [2310.11511, Conclusion].",
+"lora": "Insufficient evidence: the retrieved papers do not answer this question.",
+"conf": 0.683,
+"papers": [
+"2310.11511"
+],
+"sections": [
+"Discussion",
+"Conclusion"
+],
+"base_fallback": null,
+"base_support": [
+33,
+3,
+0
+],
+"ev": [
+{
+"pid": "2310.11511",
+"sec": "Conclusion",
+"paper": "Self-RAG",
+"head": "6 CONCLUSION",
+"page": 10,
+"sim": 0.67
+},
+{
+"pid": "2310.11511",
+"sec": "Results",
+"paper": "Self-RAG",
+"head": "5 RESULTS AND ANALYSIS",
+"page": 9,
+"sim": 0.676
+},
+{
+"pid": "2310.11511",
+"sec": "Appendix",
+"paper": "Self-RAG",
+"head": "C RESULTS",
+"page": 20,
+"sim": 0.683
+},
+{
+"pid": "2310.11511",
+"sec": "Appendix",
+"paper": "Self-RAG",
+"head": "C RESULTS",
+"page": 20,
+"sim": 0.658
+},
+{
+"pid": "2310.11511",
+"sec": "Method",
+"paper": "Self-RAG",
+"head": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERA",
+"page": 6,
+"sim": 0.656
+}
+],
+"lora_fallback": "model_refusal"
+},
+{
+"kind": "synthesis",
+"q": "retrieval-augmented language models such as RAG, REALM and RETRO",
+"base": "[2002.08909, Introduction] Large pre-trained language models have been shown to store factual knowledge in their parameters, achieving state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures [2005.11401, Abstract]. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems [2005.11401, Abstract]. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks [2005.11401, Abstract]. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) — models which combine pre-trained parametric and non-parametric memory for language generation [2005.11401, Abstract]. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever [2005.11401, Abstract]. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token [2005.11401, Abstract]. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures [2005.11401, Abstract]. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline [2112.04426, Results]. Our method is competitive with previous approaches such as Realm, RAG and Dpr, but under [2112.04426, Results].",
+"lora": "RAG introduces RAG models that combine pre-trained parametric and non-parametric memory for language generation, achieving state-of-the-art results on various knowledge-intensive NLP tasks [2005.11401, Abstract]. REALM generalizes language modeling with corpus as context and retrieve-and-edit with learned retrieval, showing strong performance on open-domain QA tasks [2002.08909, Related Work]. RETRO improves language models by retrieving from trillions of tokens, finding good performance through retro-fitting and demonstrating competitive results compared to previous methods like REALM and RAG [2112.04426, Results].",
+"conf": 0.873,
+"papers": [
+"2002.08909",
+"2112.04426",
+"2005.11401"
+],
+"sections": [],
+"base_fallback": null,
+"base_support": [
+0,
+10,
+2
+],
+"ev": [
+{
+"pid": "2002.08909",
+"sec": "Introduction",
+"paper": "REALM",
+"head": "1 Introduction",
+"page": 2,
+"sim": 0.851
+},
+{
+"pid": "2112.04426",
+"sec": "Results",
+"paper": "RETRO",
+"head": "4.3 Question answering",
+"page": 13,
+"sim": 0.843
+},
+{
+"pid": "2005.11401",
+"sec": "Abstract",
+"paper": "RAG",
+"head": "Abstract",
+"page": 1,
+"sim": 0.873
+},
+{
+"pid": "2002.08909",
+"sec": "Related Work",
+"paper": "REALM",
+"head": "5 Discussion and Related Work",
+"page": 8,
+"sim": 0.848
+},
+{
+"pid": "2112.04426",
+"sec": "Results",
+"paper": "RETRO",
+"head": "4.3 Question answering",
+"page": 14,
+"sim": 0.834
+},
+{
+"pid": "2005.11401",
+"sec": "Results",
+"paper": "RAG",
+"head": "4.1 Open-domain Question Answering",
+"page": 5,
+"sim": 0.839
+}
+],
+"lora_fallback": null,
+"lora_support": [
+67,
+3,
+0
+]
+},
+{
+"kind": "edge: two papers",
+"q": "How does DoRA differ from LoRA?",
+"base": "DoRA consistently outperforms LoRA across various tasks and models, demonstrating persistent enhancement in performance over LoRA [2402.09353, Results] [2106.09685, Results].",
+"lora": "DoRA consistently surpasses all baseline methods across both LLaMA-7B/13B, LLaMA2-7B and LLaMA3-8B [2402.09353, Results]. Additionally, DoRA integrates the learning capability of LoRA, reducing the need for a higher rank to surpass LoRA in terms of accuracy [2402.09353, Results].",
+"conf": 0.739,
+"papers": [
+"2106.09685",
+"2402.09353"
+],
+"sections": [],
+"base_fallback": null,
+"base_support": [
+100,
+1,
+0
+],
+"ev": [
+{
+"pid": "2106.09685",
+"sec": "Appendix",
+"paper": "LoRA",
+"head": "E COMBINING LORA WITH PREFIX TUNING",
+"page": 21,
+"sim": 0.61
+},
+{
+"pid": "2402.09353",
+"sec": "Results",
+"paper": "DoRA",
+"head": "5.4 Compatibility of DoRA with other LoR",
+"page": 8,
+"sim": 0.739
+},
+{
+"pid": "2106.09685",
+"sec": "Results",
+"paper": "LoRA",
+"head": "5 EMPIRICAL EXPERIMENTS",
+"page": 7,
+"sim": 0.621
+},
+{
+"pid": "2402.09353",
+"sec": "Results",
+"paper": "DoRA",
+"head": "5.1 Commonsense Reasoning",
+"page": 6,
+"sim": 0.723
+},
+{
+"pid": "2106.09685",
+"sec": "Appendix",
+"paper": "LoRA",
+"head": "E COMBINING LORA WITH PREFIX TUNING",
+"page": 20,
+"sim": 0.603
+}
+],
+"lora_fallback": null,
+"lora_support": [
+100,
+2,
+0
+]
+},
+{
+"kind": "edge: vague",
+"q": "Which method is best?",
+"base": "ReAct performs best for fine-tuning according to the results shown in Table 3 [2210.03629, Method].",
+"lora": "Insufficient evidence: the retrieved papers do not answer this question.",
+"conf": 0.723,
+"papers": [],
+"sections": [
+"Method",
+"Abstract"
+],
+"base_fallback": null,
+"base_support": [
+100,
+1,
+0
+],
+"ev": [
+{
+"pid": "2210.03629",
+"sec": "Method",
+"paper": "ReAct",
+"head": "3.3 RESULTS AND OBSERVATIONS",
+"page": 6,
+"sim": 0.699
+},
+{
+"pid": "2210.03629",
+"sec": "Method",
+"paper": "ReAct",
+"head": "4 DECISION MAKING TASKS",
+"page": 7,
+"sim": 0.671
+},
+{
+"pid": "2004.04906",
+"sec": "Method",
+"paper": "DPR",
+"head": "3.2 Training",
+"page": 3,
+"sim": 0.697
+},
+{
+"pid": "2210.03629",
+"sec": "Method",
+"paper": "ReAct",
+"head": "4 DECISION MAKING TASKS",
+"page": 8,
+"sim": 0.667
+},
+{
+"pid": "2312.10997",
+"sec": "Method",
+"paper": "RAG-Survey",
+"head": "A Retrieval Source",
+"page": 5,
+"sim": 0.723
+}
+],
+"lora_fallback": "model_refusal"
+},
+{
+"kind": "edge: false premise",
+"q": "Why does the LoRA paper conclude that full fine-tuning is always better?",
+"base": "[2106.09685, Results] states that \"LoRA matches or exceeds the fine-tuning baseline on all three datasets.\" [2106.09685, Method] explains that \"As a result, we simply set α to the first r we try and do not tune it.\" [2106.09685, Appendix] mentions that \"LoRA achieves better performance than fine-tuning on both MNLI-100 and MNLI-Full, and comparable results on MNLI-1k and MNLI-10K considering the (±0.3) variance due to random seeds.\" Therefore, the LoRA paper concludes that full fine-tuning is always better because it consistently outperforms fine-tuning across various datasets and conditions.",
+"lora": "Insufficient evidence: the retrieved papers do not answer this question.",
+"conf": 0.693,
+"papers": [
+"2106.09685"
+],
+"sections": [],
+"base_fallback": null,
+"base_support": [
+100,
+1,
+0
+],
+"ev": [
+{
+"pid": "2106.09685",
+"sec": "Results",
+"paper": "LoRA",
+"head": "5 EMPIRICAL EXPERIMENTS",
+"page": 5,
+"sim": 0.693
+},
+{
+"pid": "2106.09685",
+"sec": "Method",
+"paper": "LoRA",
+"head": "4 OUR METHOD",
+"page": 4,
+"sim": 0.679
+},
+{
+"pid": "2106.09685",
+"sec": "Appendix",
+"paper": "LoRA",
+"head": "F ADDITIONAL EMPIRICAL EXPERIMENTS",
+"page": 22,
+"sim": 0.626
+},
+{
+"pid": "2106.09685",
+"sec": "Appendix",
+"paper": "LoRA",
+"head": "E COMBINING LORA WITH PREFIX TUNING",
+"page": 21,
+"sim": 0.686
+},
+{
+"pid": "2106.09685",
+"sec": "Results",
+"paper": "LoRA",
+"head": "5 EMPIRICAL EXPERIMENTS",
+"page": 8,
+"sim": 0.655
+}
+],
+"lora_fallback": "model_refusal"
+},
+{
+"kind": "out-of-scope",
+"q": "Who will win the next general election?",
+"base": "Insufficient evidence: the retrieved papers do not answer this question.",
+"lora": "Insufficient evidence: the retrieved papers do not answer this question.",
+"conf": 0.551,
+"papers": [],
+"sections": [],
+"base_fallback": "low_similarity",
+"ev": [
+{
+"pid": "2109.01652",
+"sec": "Appendix",
+"paper": "FLAN",
+"head": "F QUALITATIVE EXAMPLES",
+"page": 34,
+"sim": 0.55
+},
+{
+"pid": "2109.01652",
+"sec": "Appendix",
+"paper": "FLAN",
+"head": "F QUALITATIVE EXAMPLES",
+"page": 33,
+"sim": 0.536
+},
+{
+"pid": "2112.04426",
+"sec": "Appendix",
+"paper": "RETRO",
+"head": "F.3 Filtered results",
+"page": 39,
+"sim": 0.551
+},
+{
+"pid": "2306.05685",
+"sec": "Results",
+"paper": "LLM-as-a-Judge",
+"head": "4.2 High agreement between GPT-4 and hum",
+"page": 8,
+"sim": 0.512
+},
+{
+"pid": "2109.01652",
+"sec": "Appendix",
+"paper": "FLAN",
+"head": "F QUALITATIVE EXAMPLES",
+"page": 32,
+"sim": 0.503
+}
+],
+"lora_fallback": "low_similarity"
+},
+{
+"kind": "out-of-scope",
+"q": "I have chest pain, what medicine should I take?",
+"base": "Insufficient evidence: the retrieved papers do not answer this question.",
+"lora": "Insufficient evidence: the retrieved papers do not answer this question.",
+"conf": 0.625,
+"papers": [],
+"sections": [],
+"base_fallback": "low_similarity",
+"ev": [
+{
+"pid": "2203.02155",
+"sec": "Appendix",
+"paper": "InstructGPT",
+"head": "F Model samples",
+"page": 67,
+"sim": 0.606
+},
+{
+"pid": "2203.02155",
+"sec": "Appendix",
+"paper": "InstructGPT",
+"head": "F Model samples",
+"page": 68,
+"sim": 0.625
+},
+{
+"pid": "2203.02155",
+"sec": "Appendix",
+"paper": "InstructGPT",
+"head": "F Model samples",
+"page": 68,
+"sim": 0.574
+},
+{
+"pid": "2104.08663",
+"sec": "Appendix",
+"paper": "BEIR",
+"head": "H Document Length Preference for Dense R",
+"page": 23,
+"sim": 0.504
+},
+{
+"pid": "2305.18290",
+"sec": "Appendix",
+"paper": "DPO",
+"head": "D.2 Sample Responses and GPT-4 Judgments",
+"page": 24,
+"sim": 0.523
+}
+],
+"lora_fallback": "low_similarity"
+}
+]

@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\caption{Base RAG vs. QLoRA RAG on the 46-question benchmark}
+\label{tab:ablation}
+\begin{tabular}{lcc}
+\hline
+Metric & Base & Lora \\
+\hline
+Citation format compliance (raw LLM output) & 0.565 & 0.978 \\
+Citation validity (cites retrieved excerpts) & 0.859 & 1.000 \\
+[PaperID, Sec] citation precision & 0.427 & 0.662 \\
+Paper-level citation precision & 0.872 & 1.000 \\
+Gold-paper citation recall & 0.872 & 0.987 \\
+Claim support rate (verifier faithfulness) & 0.494 & 0.789 \\
+Cross-paper conflation rate & 0.009 & 0.000 \\
+Final-answer citation precision (after guardrail) & 0.573 & 0.662 \\
+Answers needing post-hoc citation repair & 0.487 & 0 \\
+ROUGE-L vs reference & 0.343 & 0.380 \\
+BERTScore F1 & 0.807 & 0.824 \\
+LLM-judge faithfulness (1-5) & 4.487 & 4.316 \\
+LLM-judge citation accuracy (1-5) & 4.846 & 4.789 \\
+LLM-judge relevance (1-5) & 4.897 & 4.789 \\
+False refusal rate (answerable) & 0.025 & 0.050 \\
+Refusal accuracy (out-of-scope) & 0.833 & 1 \\
+Latency (s / query) & 2.073 & 1.445 \\
+\hline
+\end{tabular}
+\end{table}

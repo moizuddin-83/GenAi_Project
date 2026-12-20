@@ -1,0 +1,29 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Retrieval ablation on the 40 answerable benchmark questions (Recall@k, MRR@10). P = paper routing, S = section-intent boost ($\times$1.25 unless noted).}
+\label{tab:retrieval}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Retriever & Index & Sec@1 & Sec@5 & Chunk@5 & Chunk@10 & MRR \\
+\midrule
+dense & w200 & 0.350 & 0.683 & 0.537 & 0.688 & 0.373 \\
+dense+P & w200 & 0.396 & 0.717 & 0.512 & 0.721 & 0.396 \\
+dense+P+S & w200 & 0.521 & 0.767 & 0.662 & 0.821 & 0.468 \\
+bm25 & w200 & 0.475 & 0.821 & 0.750 & 0.883 & 0.544 \\
+bm25+P & w200 & 0.458 & 0.887 & 0.771 & 0.917 & 0.560 \\
+bm25+P+S & w200 & 0.533 & 0.887 & 0.771 & 0.917 & 0.589 \\
+hybrid & w200 & 0.525 & 0.771 & 0.750 & 0.833 & 0.515 \\
+hybrid+P & w200 & 0.512 & 0.817 & 0.783 & 0.929 & 0.536 \\
+hybrid+P+S & w200 & 0.562 & 0.867 & 0.833 & 0.929 & 0.584 \\
+hybrid+P+S(1.05) & w200 & 0.537 & 0.817 & 0.783 & 0.929 & 0.554 \\
+dense & w120 & 0.446 & 0.658 & 0.588 & 0.675 & 0.420 \\
+hybrid+P+S & w120 & 0.550 & 0.829 & 0.733 & 0.871 & 0.570 \\
+dense & w320 & 0.200 & 0.683 & 0.562 & 0.812 & 0.300 \\
+hybrid+P+S & w320 & 0.562 & 0.933 & 0.908 & 0.963 & 0.602 \\
+dense & w200 MiniLM & 0.233 & 0.467 & 0.250 & 0.375 & 0.148 \\
+hybrid+P+S & w200 MiniLM & 0.487 & 0.683 & 0.525 & 0.721 & 0.397 \\
+\bottomrule
+\end{tabular}}
+\end{table}

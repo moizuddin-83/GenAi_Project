@@ -1,0 +1,19 @@
+# Core (Kaggle / Colab images already ship torch, transformers, accelerate, numpy, matplotlib)
+torch>=2.1
+transformers>=4.44
+accelerate>=0.33
+numpy
+matplotlib
+
+# Phase 2 - RAG
+faiss-cpu>=1.8
+pymupdf>=1.24
+
+# Phase 3 - PEFT / QLoRA (GPU)
+peft>=0.12
+bitsandbytes>=0.43
+
+# Optional
+bert-score>=0.3.13   # BERTScore metric
+gradio>=4.0          # interactive UI (bonus)
+openpyxl>=3.1        # validation review sheet (phase3_peft/*review*.py)

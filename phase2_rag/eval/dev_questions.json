@@ -1,0 +1,27 @@
+{
+  "description": "Small development set used ONLY to calibrate the similarity-fallback threshold (disjoint from the test benchmark).",
+  "answerable": [
+    "What is the main contribution of the Transformer paper (Attention Is All You Need)?",
+    "What pre-training objectives does BERT use?",
+    "What changes to BERT's pre-training recipe does RoBERTa propose?",
+    "How does ReAct combine reasoning and acting in language models?",
+    "What is Atlas and how does it perform on few-shot question answering?",
+    "How is the E5 text embedding model trained?",
+    "What does FLAN instruction tuning do to zero-shot performance on unseen tasks?",
+    "What data were the LLaMA models trained on?",
+    "How does GPTQ quantize weights layer by layer?",
+    "What is C-Pack and which embedding models does it release?"
+  ],
+  "unanswerable": [
+    "What is the capital city of Australia?",
+    "How do I bake sourdough bread at home?",
+    "What are the common side effects of metformin?",
+    "Who wrote the novel Pride and Prejudice?",
+    "What was the price of Bitcoin at the end of 2021?",
+    "How do I replace a flat tyre on a car?",
+    "What does the BERT paper say about climate change policy?",
+    "Which football club won the 2023 UEFA Champions League?",
+    "What is the boiling point of ethanol at sea level?",
+    "How many moons does Jupiter have?"
+  ]
+}

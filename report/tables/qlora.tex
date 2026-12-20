@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Phase 3 instruction data and QLoRA configuration.}
+\label{tab:qlora}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+Item & Value \\
+\midrule
+Examples (train / val) & 599 (539 / 60) \\
+Types & qa: 428, synthesis: 82, refusal\_missing\_paper: 54, refusal\_off\_topic: 35 \\
+Teacher (drafting) & Qwen/Qwen2.5-7B-Instruct \\
+Rejected drafts & meta/duplicate: 15, length/format: 20, ungrounded: 25, bad\_json: 9, syn\_too\_short: 37, syn\_too\_many\_unsupported\_sentences: 35, syn\_bad\_json: 2 \\
+Used for training ($\le$2048 tokens) & 454 / 52 \\
+Base model & Qwen/Qwen2.5-1.5B-Instruct \\
+Quantisation & 4-bit NF4, double quantisation, fp16 compute \\
+LoRA r / alpha / dropout & 16 / 32 / 0.05 \\
+Target modules & q\_proj, k\_proj, v\_proj, o\_proj, gate\_proj, up\_proj, down\_proj \\
+Trainable parameters & 18,464,768 (2.04\%) \\
+Steps / runtime & 58 / 40.2 min on Tesla T4 \\
+\bottomrule
+\end{tabular}
+\end{table}

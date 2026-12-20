@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Phase 1 models trained from scratch (test split).}
+\label{tab:phase1}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Model & Params & Test metric & Baseline \\
+\midrule
+Encoder (topic cls.) & 1.94M & acc 0.833 / macro-F1 0.830 & majority 0.348 \\
+Decoder (next token) & 6.23M & perplexity 161.8 & uniform 12000 \\
+Enc-dec (TL;DR) & 7.63M & ROUGE-L 0.209 & lead-1 0.229 \\
+\bottomrule
+\end{tabular}}
+\end{table}

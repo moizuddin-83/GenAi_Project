@@ -1,0 +1,38 @@
+% System architecture diagram (TikZ). Included by ieee_report.tex; compiles on Overleaf.
+% Fixed grid: row 1 = offline ingestion (+ Phase 3 training), row 2 = query path, row 3 = outputs.
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, text width=2.25cm, minimum height=9mm, inner sep=2pt, fill=#1},
+  box/.default=white,
+  arr/.style={-{Latex[length=1.6mm]}, thick}]
+  % ---------------- row 1: offline ingestion and Phase 3 training
+  \node[box=gray!10]   (arxiv) at (0,0)    {arXiv API\\40 PDFs + BibTeX};
+  \node[box=blue!8]    (parse) at (2.8,0)  {PDF parser\\fonts $\rightarrow$ headings\\$\rightarrow$ canonical sections};
+  \node[box=blue!8]    (chunk) at (5.6,0)  {Chunker\\200 words, 40 overlap\\section-bounded};
+  \node[box=blue!8]    (index) at (8.4,0)  {bge-small [CLS]\\FAISS IndexFlatIP\\+ BM25 (scratch)};
+  \node[box=violet!10] (sft)   at (11.2,0) {Phase 3: teacher drafts\\599 SFT examples\\$\rightarrow$ 4-bit QLoRA};
+  % ---------------- row 2: query path
+  \node[box=gray!10]   (query) at (0,-2)    {User query};
+  \node[box=orange!12] (route) at (2.8,-2)  {Paper routing +\\section intent};
+  \node[box=orange!12] (rrf)   at (5.6,-2)  {Dense + BM25\\RRF fusion, top-5};
+  \node[box=red!10]    (thr)   at (8.4,-2)  {max cosine $<\tau$ ?};
+  \node[box=green!10]  (llm)   at (11.2,-2) {Qwen2.5-1.5B\\+ QLoRA adapter\\context-only prompt};
+  \node[box=green!10]  (cite)  at (14.0,-2) {Citation check\\+ claim verifier};
+  % ---------------- row 3: outputs
+  \node[box=red!10]    (fb)    at (8.4,-3.7)  {``Insufficient evidence''};
+  \node[box=gray!10]   (ans)   at (14.0,-3.7) {Answer with\\{[}PaperID, Section{]}};
+  % ---------------- arrows
+  \draw[arr] (arxiv) -- (parse);
+  \draw[arr] (parse) -- (chunk);
+  \draw[arr] (chunk) -- (index);
+  \draw[arr] (index.south west) -- (rrf.north east);
+  \draw[arr] (query) -- (route);
+  \draw[arr] (route) -- (rrf);
+  \draw[arr] (rrf) -- (thr);
+  \draw[arr] (thr) -- node[right] {yes} (fb);
+  \draw[arr] (thr) -- node[above] {no} (llm);
+  \draw[arr] (llm) -- (cite);
+  \draw[arr] (cite) -- (ans);
+  \draw[arr, dashed] (chunk.north) -- ++(0,0.35) -| node[pos=0.25, above] {chunks $\rightarrow$ training data} (sft.north);
+  \draw[arr, dashed] (sft) -- node[right] {adapter} (llm);
+\end{tikzpicture}

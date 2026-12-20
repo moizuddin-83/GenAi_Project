@@ -1,0 +1,9 @@
+{
+  "name": "w200",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "pooling": "cls",
+  "dim": 384,
+  "n_chunks": 2734,
+  "chunks_source": "/tmp/rc_data/processed/chunks_w200.jsonl",
+  "seconds": 18.1
+}

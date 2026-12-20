@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# trained weights are too large for GitHub; the Kaggle notebook re-creates them
+*.pt
+*.safetensors
+# local notes, not part of the repository
+GitHub_Link.txt
+UPLOAD_TO_GITHUB.txt

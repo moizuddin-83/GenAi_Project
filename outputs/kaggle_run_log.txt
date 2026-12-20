@@ -1,0 +1,933 @@
+0.00s - Debugger warning: It seems that frozen modules are being used, which may
+0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+0.00s - to python to disable frozen modules.
+0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+0.00s - Debugger warning: It seems that frozen modules are being used, which may
+0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+0.00s - to python to disable frozen modules.
+0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+repository: /kaggle/working/research_copilot
+Writing README.md
+Writing requirements.txt
+Writing data/corpus_papers.json
+Writing common/__init__.py
+Writing common/paths.py
+Writing common/io.py
+Writing common/text_metrics.py
+Writing scripts/fetch_data.py
+Writing scripts/summarize.py
+Writing phase1_transformers/__init__.py
+Writing phase1_transformers/tokenizer.py
+Writing phase1_transformers/layers.py
+Writing phase1_transformers/models.py
+Writing phase1_transformers/data.py
+Writing phase1_transformers/trainer.py
+Writing phase1_transformers/train_encoder.py
+Writing phase1_transformers/train_decoder.py
+Writing phase1_transformers/train_seq2seq.py
+Writing phase1_transformers/test_masks.py
+Writing phase1_transformers/shape_trace.py
+Writing phase2_rag/__init__.py
+Writing phase2_rag/pdf_parser.py
+Writing phase2_rag/chunker.py
+Writing phase2_rag/ingest.py
+Writing phase2_rag/embedder.py
+Writing phase2_rag/bm25.py
+Writing phase2_rag/index.py
+Writing phase2_rag/retriever.py
+Writing phase2_rag/prompts.py
+Writing phase2_rag/llm.py
+Writing phase2_rag/citations.py
+Writing phase2_rag/verifier.py
+Writing phase2_rag/pipeline.py
+Writing phase2_rag/demo.py
+Writing phase2_rag/app.py
+Writing phase2_rag/eval/__init__.py
+Writing phase2_rag/eval/gold.py
+Writing phase2_rag/eval/benchmark.json
+Writing phase2_rag/eval/dev_questions.json
+Writing phase2_rag/eval/eval_retrieval.py
+Writing phase2_rag/eval/calibrate_threshold.py
+Writing phase2_rag/eval/eval_generation.py
+Writing phase2_rag/eval/judge.py
+Writing phase3_peft/__init__.py
+Writing phase3_peft/build_sft_dataset.py
+Writing phase3_peft/train_qlora.py
+Writing phase3_peft/compare.py
+$ pip install -q faiss-cpu pymupdf peft bitsandbytes bert-score
+[11s, exit 0]
+$ pip uninstall -y -q torchao
+[1s, exit 0]
+$ nvidia-smi --query-gpu=name,memory.total --format=csv
+name, memory.total [MiB]
+Tesla T4, 15360 MiB
+Tesla T4, 15360 MiB
+[0s, exit 0]
+$ python -c "import torch, transformers, peft, faiss, pymupdf; print('torch', torch.__version__, '| transformers', transformers.__version__, '| peft', peft.__version__, '| faiss', faiss.__version__, '| cuda', torch.cuda.is_available())"
+torch 2.11.0+cu130 | transformers 5.20.2 | peft 0.21.2 | faiss 1.16.1 | cuda True
+[32s, exit 0]
+$ python scripts/fetch_data.py 
+[corpus] fetching metadata for 40 papers
+   1706.03762  Transformer        2017    2.2 MB  Attention Is All You Need
+   1810.04805  BERT               2018    0.8 MB  BERT: Pre-training of Deep Bidirectional Transformers for La
+   1907.11692  RoBERTa            2019    0.2 MB  RoBERTa: A Robustly Optimized BERT Pretraining Approach
+   2005.11401  RAG                2020    0.9 MB  Retrieval-Augmented Generation for Knowledge-Intensive NLP T
+   2004.04906  DPR                2020    0.4 MB  Dense Passage Retrieval for Open-Domain Question Answering
+   2002.08909  REALM              2020    0.4 MB  REALM: Retrieval-Augmented Language Model Pre-Training
+   2007.01282  FiD                2020    0.3 MB  Leveraging Passage Retrieval with Generative Models for Open
+   2112.04426  RETRO              2021    1.6 MB  Improving language models by retrieving from trillions of to
+   2208.03299  Atlas              2022    0.9 MB  Atlas: Few-shot Learning with Retrieval Augmented Language M
+   2310.11511  Self-RAG           2023    1.4 MB  Self-RAG: Learning to Retrieve, Generate, and Critique throu
+   2004.12832  ColBERT            2020    4.9 MB  ColBERT: Efficient and Effective Passage Search via Contextu
+   2212.10496  HyDE               2022    0.4 MB  Precise Zero-Shot Dense Retrieval without Relevance Labels
+   2104.08663  BEIR               2021    2.1 MB  BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of I
+   1908.10084  Sentence-BERT      2019    0.5 MB  Sentence-BERT: Sentence Embeddings using Siamese BERT-Networ
+   2212.03533  E5                 2022    0.5 MB  Text Embeddings by Weakly-Supervised Contrastive Pre-trainin
+   2309.07597  C-Pack             2023    1.3 MB  C-Pack: Packed Resources For General Chinese Embeddings
+   1702.08734  FAISS              2017    1.2 MB  Billion-scale similarity search with GPUs
+   2307.03172  Lost-in-the-Middle 2023    0.7 MB  Lost in the Middle: How Language Models Use Long Contexts
+   2309.15217  RAGAS              2023    0.2 MB  Ragas: Automated Evaluation of Retrieval Augmented Generatio
+   2312.10997  RAG-Survey         2023    1.7 MB  Retrieval-Augmented Generation for Large Language Models: A 
+   2106.09685  LoRA               2021    1.6 MB  LoRA: Low-Rank Adaptation of Large Language Models
+   2305.14314  QLoRA              2023    1.1 MB  QLoRA: Efficient Finetuning of Quantized LLMs
+   1902.00751  Adapters           2019    0.9 MB  Parameter-Efficient Transfer Learning for NLP
+   2101.00190  Prefix-Tuning      2021    1.6 MB  Prefix-Tuning: Optimizing Continuous Prompts for Generation
+   2104.08691  Prompt-Tuning      2021    0.5 MB  The Power of Scale for Parameter-Efficient Prompt Tuning
+   2110.07602  P-Tuning-v2        2021    0.7 MB  P-Tuning v2: Prompt Tuning Can Be Comparable to Fine-tuning 
+   2303.10512  AdaLoRA            2023    0.7 MB  AdaLoRA: Adaptive Budget Allocation for Parameter-Efficient 
+   2402.09353  DoRA               2024    7.8 MB  DoRA: Weight-Decomposed Low-Rank Adaptation
+   2208.07339  LLM.int8           2022    0.7 MB  LLM.int8(): 8-bit Matrix Multiplication for Transformers at 
+   2210.17323  GPTQ               2022    0.5 MB  GPTQ: Accurate Post-Training Quantization for Generative Pre
+   2203.02155  InstructGPT        2022    1.8 MB  Training language models to follow instructions with human f
+   2109.01652  FLAN               2021    1.6 MB  Finetuned Language Models Are Zero-Shot Learners
+   2210.11416  Flan-T5            2022    1.6 MB  Scaling Instruction-Finetuned Language Models
+   2212.10560  Self-Instruct      2022    4.3 MB  Self-Instruct: Aligning Language Models with Self-Generated 
+   2305.18290  DPO                2023    1.3 MB  Direct Preference Optimization: Your Language Model is Secre
+   2302.13971  LLaMA              2023    0.7 MB  LLaMA: Open and Efficient Foundation Language Models
+   2201.11903  Chain-of-Thought   2022    0.9 MB  Chain-of-Thought Prompting Elicits Reasoning in Large Langua
+   2210.03629  ReAct              2022    0.6 MB  ReAct: Synergizing Reasoning and Acting in Language Models
+   2306.05685  LLM-as-a-Judge     2023    1.6 MB  Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena
+   2205.14135  FlashAttention     2022    2.6 MB  FlashAttention: Fast and Memory-Efficient Exact Attention wi
+[corpus] 40 papers -> /tmp/rc_data/corpus
+[phase1] cs.CL (NLP): 700 abstracts
+[phase1] cs.CV (CV): 700 abstracts
+[phase1] cs.LG (ML): 700 abstracts
+[phase1] SciTLDR-A train: 1992 examples
+[phase1] SciTLDR-A dev: 619 examples
+[phase1] SciTLDR-A test: 618 examples
+[237s, exit 0]
+$ python phase1_transformers/test_masks.py
+[PASS] padding mask shape (B,1,1,S) and values
+[PASS] causal mask is lower-triangular
+[PASS] decoder: positions <= t unaffected by future tokens
+[PASS] decoder: positions > t DO change (sanity)
+[PASS] encoder: logits identical with and without trailing <pad>
+[PASS] attention rows sum to 1
+[PASS] zero attention weight on <pad> keys
+[PASS] enc-dec: source padding does not change decoder output
+[PASS] enc-dec: target positions < 3 unaffected by future target tokens
+All mask tests passed.
+[2s, exit 0]
+$ python phase1_transformers/shape_trace.py
+B=2 batch, T=6 target len, S=8 source len, d_model=128, heads=4 -> d_k=32, V=1000
+
+== Encoder-only classifier (first block) ==
+    [encoder] embeddings + PE: (2, 8, 128); padding mask (2, 1, 1, 8)
+    MHA in: x_q (2, 8, 128), x_kv (2, 8, 128), heads=4, d_k=32
+    Q (2, 4, 8, 32)  K (2, 4, 8, 32)  V (2, 4, 8, 32)
+    scores = Q @ K^T / sqrt(32) : (2, 4, 8, 8)
+    mask (2, 1, 1, 8) broadcast onto scores
+    weights @ V : (2, 4, 8, 8) @ (2, 4, 8, 32) -> (2, 4, 8, 32)
+    concat heads -> (2, 8, 128) -> W_o
+    [encoder] <cls> vector (2, 128) -> classifier head
+  logits: (2, 3)
+
+== Decoder-only LM (first block) ==
+    [decoder] x (2, 6, 128); causal&pad mask (2, 1, 6, 6)
+    MHA in: x_q (2, 6, 128), x_kv (2, 6, 128), heads=4, d_k=32
+    Q (2, 4, 6, 32)  K (2, 4, 6, 32)  V (2, 4, 6, 32)
+    scores = Q @ K^T / sqrt(32) : (2, 4, 6, 6)
+    mask (2, 1, 6, 6) broadcast onto scores
+    weights @ V : (2, 4, 6, 6) @ (2, 4, 6, 32) -> (2, 4, 6, 32)
+    concat heads -> (2, 6, 128) -> W_o
+  logits: (2, 6, 1000)
+
+== Encoder-decoder (first encoder block + first decoder block) ==
+    [enc-dec] encoder input (2, 8, 128); src padding mask (2, 1, 1, 8)
+    MHA in: x_q (2, 8, 128), x_kv (2, 8, 128), heads=4, d_k=32
+    Q (2, 4, 8, 32)  K (2, 4, 8, 32)  V (2, 4, 8, 32)
+    scores = Q @ K^T / sqrt(32) : (2, 4, 8, 8)
+    mask (2, 1, 1, 8) broadcast onto scores
+    weights @ V : (2, 4, 8, 8) @ (2, 4, 8, 32) -> (2, 4, 8, 32)
+    concat heads -> (2, 8, 128) -> W_o
+    [enc-dec] decoder input (2, 6, 128); causal target mask (2, 1, 6, 6)
+    MHA in: x_q (2, 6, 128), x_kv (2, 6, 128), heads=4, d_k=32
+    Q (2, 4, 6, 32)  K (2, 4, 6, 32)  V (2, 4, 6, 32)
+    scores = Q @ K^T / sqrt(32) : (2, 4, 6, 6)
+    mask (2, 1, 6, 6) broadcast onto scores
+    weights @ V : (2, 4, 6, 6) @ (2, 4, 6, 32) -> (2, 4, 6, 32)
+    concat heads -> (2, 6, 128) -> W_o
+    MHA in: x_q (2, 6, 128), x_kv (2, 8, 128), heads=4, d_k=32
+    Q (2, 4, 6, 32)  K (2, 4, 8, 32)  V (2, 4, 8, 32)
+    scores = Q @ K^T / sqrt(32) : (2, 4, 6, 8)
+    mask (2, 1, 1, 8) broadcast onto scores
+    weights @ V : (2, 4, 6, 8) @ (2, 4, 8, 32) -> (2, 4, 6, 32)
+    concat heads -> (2, 6, 128) -> W_o
+  logits: (2, 6, 1000)
+[2s, exit 0]
+$ python phase1_transformers/train_encoder.py 
+abstracts: train 1680  val 210  test 210
+  NLP: 550 train examples
+  CV: 559 train examples
+  ML: 571 train examples
+EncoderClassifier: 1.94M parameters, vocab 11893
+[encoder] epoch   1/15  train 1.1109  val 1.0850  (2s)  *best*
+[encoder] epoch   2/15  train 0.9507  val 0.5367  (3s)  *best*
+[encoder] epoch   3/15  train 0.4226  val 0.4667  (4s)  *best*
+[encoder] epoch   4/15  train 0.2411  val 0.7518  (5s)
+[encoder] epoch   5/15  train 0.1596  val 0.9157  (7s)
+[encoder] epoch   6/15  train 0.0874  val 0.8612  (8s)
+[encoder] epoch   7/15  train 0.0456  val 0.8724  (9s)
+[encoder] epoch   8/15  train 0.0183  val 0.7926  (10s)
+[encoder] early stopping: no val improvement for 5 epochs
+TEST accuracy 0.833  macro-F1 0.830  (majority baseline 0.348)
+[sanity 1] true=NLP pred=CV (NLP=0.01, CV=0.96, ML=0.04)
+[sanity 2] true=NLP pred=ML (NLP=0.03, CV=0.34, ML=0.63)
+[sanity 3] true=CV pred=CV (NLP=0.00, CV=0.97, ML=0.03)
+[sanity 4] true=ML pred=ML (NLP=0.00, CV=0.02, ML=0.97)
+[sanity 5] true=CV pred=CV (NLP=0.01, CV=0.98, ML=0.02)
+[sanity 6] true=NLP pred=NLP (NLP=0.99, CV=0.01, ML=0.01)
+[sanity 7] true=ML pred=ML (NLP=0.03, CV=0.00, ML=0.96)
+[15s, exit 0]
+$ python phase1_transformers/train_decoder.py 
+LM training documents: 3672 (val 210, test 210)
+{'train': '6389 blocks x 128 tokens', 'val': '432 blocks x 128 tokens', 'test': '424 blocks x 128 tokens'}
+DecoderLM: 6.23M parameters, vocab 12000
+[decoder] epoch   1/20  train 7.9233  val 6.5690  (12s)  *best*
+[decoder] epoch   2/20  train 6.2601  val 6.0433  (24s)  *best*
+[decoder] epoch   3/20  train 5.8472  val 5.7730  (37s)  *best*
+[decoder] epoch   4/20  train 5.6278  val 5.6189  (49s)  *best*
+[decoder] epoch   5/20  train 5.4724  val 5.5071  (62s)  *best*
+[decoder] epoch   6/20  train 5.3482  val 5.4112  (76s)  *best*
+[decoder] epoch   7/20  train 5.2443  val 5.3407  (89s)  *best*
+[decoder] epoch   8/20  train 5.1568  val 5.2757  (104s)  *best*
+[decoder] epoch   9/20  train 5.0844  val 5.2297  (120s)  *best*
+[decoder] epoch  10/20  train 5.0210  val 5.1867  (135s)  *best*
+[decoder] epoch  11/20  train 4.9698  val 5.1554  (149s)  *best*
+[decoder] epoch  12/20  train 4.9254  val 5.1303  (163s)  *best*
+[decoder] epoch  13/20  train 4.8906  val 5.1106  (178s)  *best*
+[decoder] epoch  14/20  train 4.8622  val 5.0952  (192s)  *best*
+[decoder] epoch  15/20  train 4.8390  val 5.0893  (207s)  *best*
+[decoder] epoch  16/20  train 4.8229  val 5.0799  (222s)  *best*
+[decoder] epoch  17/20  train 4.8113  val 5.0779  (236s)  *best*
+[decoder] epoch  18/20  train 4.8023  val 5.0749  (251s)  *best*
+[decoder] epoch  19/20  train 4.7996  val 5.0740  (265s)  *best*
+[decoder] epoch  20/20  train 4.7972  val 5.0742  (280s)
+TEST perplexity 161.8 (uniform over vocab = 12000)
+[sanity 1] 'in this paper, we propose'
+   next: 'a' 0.67, 'an' 0.10, 'to' 0.05, 'the' 0.02, '<unk>' 0.02
+   greedy: in this paper, we propose a novel approach to learn the problem of deep learning. our method is able to be used for training data augmentation and can be trained on the dataset. we show that the proposed algorithm can be applied
+   sample: in this paper, we propose a novel approach to make the need to solve reinforcement learning for learning. we introduce a simple method to learn a new learning to improve the problem of natural language. existing reinforcement learning algorithms learn in an adversarial
+[sanity 2] 'large language models'
+   next: '(' 0.33, 'are' 0.09, 'have' 0.06, 'can' 0.04, 'for' 0.03
+   greedy: large language models (llms) have been shown to be used in the most of a variety of tasks. however, existing methods typically rely on natural language modeling and often lack of agents that are not only when they do
+   sample: large language models can model knowledge to a task - specific answer model using a natural language model, but they can be used to provide a training model to learn a large language model. in this paper, we propose
+[sanity 3] 'we evaluate our method on'
+   next: 'the' 0.16, 'a' 0.15, 'two' 0.03, 'several' 0.02, 'deep' 0.02
+   greedy: we evaluate our method on the of a variety of tasks. in this paper, we propose an approach to learn a novel task for learning and show that it is able to be used as well - specific knowledge from data.
+   sample: we evaluate our method on which we show that a high - dimensional generative model trained using image data from a set of the corresponding image and the data, that it can be trained using a large variety of tasks. however
+[sanity 4] 'convolutional neural networks'
+   next: '(' 0.42, 'have' 0.10, 'are' 0.09, 'to' 0.03, 'can' 0.03
+   greedy: convolutional neural networks (cnns) have been shown to be used in the most of deep learning models. however, existing methods are often limited by a wide range of tasks such as well - dimensional data and can be easily
+   sample: convolutional neural networks (gans) are increasingly used to train neural networks with the high - dimensional image - dimensional representations. we provide the use of deep learning. we provide a novel variant of neural network (e. g
+[287s, exit 0]
+$ python phase1_transformers/train_seq2seq.py 
+data: SciTLDR-A (abstract -> TL;DR) - train 1992, dev 619, test 618
+Seq2SeqTransformer: 7.63M parameters, vocab 8217
+[seq2seq] epoch   1/30  train 8.7410  val 6.8338  (7s)  *best*
+[seq2seq] epoch   2/30  train 6.2926  val 6.0088  (14s)  *best*
+[seq2seq] epoch   3/30  train 5.8749  val 5.7691  (22s)  *best*
+[seq2seq] epoch   4/30  train 5.6209  val 5.6071  (29s)  *best*
+[seq2seq] epoch   5/30  train 5.4076  val 5.5058  (37s)  *best*
+[seq2seq] epoch   6/30  train 5.2177  val 5.4393  (44s)  *best*
+[seq2seq] epoch   7/30  train 5.0548  val 5.3640  (51s)  *best*
+[seq2seq] epoch   8/30  train 4.8967  val 5.3062  (58s)  *best*
+[seq2seq] epoch   9/30  train 4.7490  val 5.2596  (65s)  *best*
+[seq2seq] epoch  10/30  train 4.6239  val 5.2420  (72s)  *best*
+[seq2seq] epoch  11/30  train 4.5013  val 5.2314  (79s)  *best*
+[seq2seq] epoch  12/30  train 4.3889  val 5.2166  (86s)  *best*
+[seq2seq] epoch  13/30  train 4.2854  val 5.1963  (93s)  *best*
+[seq2seq] epoch  14/30  train 4.1933  val 5.2165  (100s)
+[seq2seq] epoch  15/30  train 4.1110  val 5.2081  (107s)
+[seq2seq] epoch  16/30  train 4.0293  val 5.2195  (114s)
+[seq2seq] epoch  17/30  train 3.9569  val 5.2508  (121s)
+[seq2seq] epoch  18/30  train 3.8928  val 5.2544  (128s)
+[seq2seq] early stopping: no val improvement for 5 epochs
+TEST ROUGE-L model 0.209  vs lead-1 baseline 0.229
+[sanity 1]
+   ref: FearNet is a memory efficient neural-network, inspired by memory formation in the mammalian brain, that is capable of incremental class learning without catastrophic forgetting.
+   gen: we propose a new method for learning to solve the first - based on a new algorithm.
+[sanity 2]
+   ref: Multi-view learning improves unsupervised sentence representation learning
+   gen: we propose a novel method for learning and propose a multi - learning algorithm for learning.
+[sanity 3]
+   ref: We show how discrete objects can be learnt in an unsupervised fashion from pixels, and how to perform reinforcement learning using this object representation.
+   gen: we propose a novel method for learning and propose a new method for unsupervised learning and show that can be used to improve the performance of the state of - art results.
+[sanity 4]
+   ref: A large-scale dataset for training attention models for object recognition leads to more accurate, interpretable, and human-like object recognition.
+   gen: we propose a new approach to learn high - attention that can be used to improve the same same same.
+[sanity 5]
+   ref: We proposed a time-efficient defense method against one-step and iterative adversarial attacks.
+   gen: we propose a new adversarial training method for adversarial training and adversarial training, and adversarial attacks.
+[137s, exit 0]
+$ python phase2_rag/ingest.py --chunk_words 200 --overlap 40
+1706.03762  Transformer        pages=15  headings=25  mode=style         chunks=33   {'Abstract': 1, 'Introduction': 2, 'Related Work': 2, 'Method': 20, 'Results': 7, 'Conclusion': 1}
+1810.04805  BERT               pages=16  headings=31  mode=style         chunks=60   {'Abstract': 1, 'Introduction': 4, 'Related Work': 6, 'Method': 11, 'Results': 21, 'Conclusion': 1, 'Appendix': 16}
+1907.11692  RoBERTa            pages=13  headings=27  mode=style         chunks=46   {'Abstract': 1, 'Introduction': 3, 'Related Work': 7, 'Results': 31, 'Conclusion': 1, 'Appendix': 3}
+2005.11401  RAG                pages=19  headings=33  mode=style         chunks=47   {'Abstract': 1, 'Introduction': 4, 'Method': 7, 'Results': 18, 'Related Work': 4, 'Discussion': 2, 'Appendix': 11}
+2004.04906  DPR                pages=13  headings=25  mode=style         chunks=54   {'Abstract': 1, 'Introduction': 6, 'Related Work': 6, 'Method': 7, 'Results': 25, 'Conclusion': 1, 'Appendix': 8}
+2002.08909  REALM              pages=12  headings=21  mode=style         chunks=47   {'Abstract': 1, 'Introduction': 5, 'Related Work': 6, 'Method': 14, 'Results': 14, 'Conclusion': 1, 'Appendix': 6}
+2007.01282  FiD                pages=6   headings=10  mode=style         chunks=19   {'Abstract': 1, 'Method': 4, 'Introduction': 3, 'Related Work': 4, 'Results': 6, 'Conclusion': 1}
+2112.04426  RETRO              pages=43  headings=48  mode=style         chunks=151  {'Abstract': 1, 'Introduction': 5, 'Method': 20, 'Related Work': 11, 'Results': 17, 'Conclusion': 1, 'Appendix': 96}
+2208.03299  Atlas              pages=33  headings=34  mode=style         chunks=92   {'Abstract': 1, 'Introduction': 6, 'Method': 18, 'Related Work': 7, 'Results': 42, 'Discussion': 1, 'Appendix': 17}
+2310.11511  Self-RAG           pages=30  headings=18  mode=style         chunks=100  {'Abstract': 1, 'Introduction': 7, 'Related Work': 4, 'Method': 16, 'Results': 18, 'Conclusion': 1, 'Appendix': 53}
+2004.12832  ColBERT            pages=10  headings=18  mode=style         chunks=52   {'Abstract': 1, 'Introduction': 9, 'Related Work': 5, 'Method': 15, 'Results': 21, 'Conclusion': 1}
+2212.10496  HyDE               pages=11  headings=26  mode=style         chunks=35   {'Abstract': 1, 'Introduction': 6, 'Related Work': 4, 'Method': 5, 'Results': 9, 'Conclusion': 2, 'Appendix': 8}
+2104.08663  BEIR               pages=24  headings=36  mode=style         chunks=73   {'Abstract': 1, 'Introduction': 3, 'Method': 6, 'Related Work': 4, 'Results': 25, 'Conclusion': 2, 'Appendix': 32}
+1908.10084  Sentence-BERT      pages=11  headings=16  mode=style         chunks=32   {'Abstract': 1, 'Introduction': 4, 'Related Work': 4, 'Method': 3, 'Results': 19, 'Conclusion': 1}
+2212.03533  E5                 pages=17  headings=19  mode=style         chunks=34   {'Abstract': 1, 'Introduction': 3, 'Related Work': 3, 'Method': 9, 'Results': 11, 'Conclusion': 1, 'Appendix': 6}
+2309.07597  C-Pack             pages=9   headings=13  mode=style         chunks=37   {'Abstract': 1, 'Introduction': 10, 'Related Work': 3, 'Method': 14, 'Results': 9}
+1702.08734  FAISS              pages=12  headings=22  mode=style         chunks=58   {'Abstract': 1, 'Introduction': 5, 'Method': 39, 'Results': 12, 'Conclusion': 1}
+2307.03172  Lost-in-the-Middle pages=18  headings=32  mode=style         chunks=57   {'Abstract': 1, 'Method': 23, 'Introduction': 10, 'Discussion': 6, 'Results': 3, 'Related Work': 3, 'Conclusion': 1, 'Appendix': 10}
+2309.15217  RAGAS              pages=8   headings=9   mode=style         chunks=25   {'Abstract': 1, 'Introduction': 3, 'Related Work': 5, 'Results': 12, 'Conclusion': 1, 'Appendix': 3}
+2312.10997  RAG-Survey         pages=21  headings=34  mode=text-only     chunks=72   {'Abstract': 1, 'Introduction': 1, 'Method': 51, 'Results': 9, 'Discussion': 9, 'Conclusion': 1}
+2106.09685  LoRA               pages=26  headings=18  mode=style         chunks=74   {'Abstract': 1, 'Introduction': 5, 'Method': 24, 'Results': 11, 'Related Work': 5, 'Conclusion': 1, 'Appendix': 27}
+2305.14314  QLoRA              pages=26  headings=30  mode=style         chunks=82   {'Abstract': 2, 'Introduction': 7, 'Related Work': 7, 'Method': 32, 'Results': 13, 'Discussion': 6, 'Appendix': 15}
+1902.00751  Adapters           pages=13  headings=16  mode=style         chunks=44   {'Abstract': 1, 'Introduction': 6, 'Method': 7, 'Results': 13, 'Discussion': 4, 'Related Work': 7, 'Appendix': 6}
+2101.00190  Prefix-Tuning      pages=15  headings=35  mode=style         chunks=53   {'Abstract': 1, 'Introduction': 5, 'Related Work': 5, 'Method': 9, 'Results': 19, 'Discussion': 4, 'Conclusion': 1, 'Appendix': 9}
+2104.08691  Prompt-Tuning      pages=15  headings=22  mode=style         chunks=53   {'Abstract': 1, 'Introduction': 6, 'Method': 14, 'Results': 22, 'Conclusion': 1, 'Appendix': 9}
+2110.07602  P-Tuning-v2        pages=8   headings=19  mode=style         chunks=25   {'Abstract': 1, 'Method': 6, 'Introduction': 4, 'Related Work': 2, 'Results': 7, 'Conclusion': 1, 'Appendix': 4}
+2303.10512  AdaLoRA            pages=17  headings=15  mode=style         chunks=50   {'Abstract': 1, 'Introduction': 11, 'Related Work': 2, 'Method': 11, 'Results': 16, 'Conclusion': 1, 'Appendix': 8}
+2402.09353  DoRA               pages=23  headings=32  mode=style         chunks=62   {'Abstract': 1, 'Introduction': 4, 'Related Work': 3, 'Results': 25, 'Method': 9, 'Discussion': 3, 'Conclusion': 1, 'Appendix': 16}
+2208.07339  LLM.int8           pages=20  headings=25  mode=style         chunks=55   {'Abstract': 1, 'Introduction': 8, 'Related Work': 8, 'Method': 19, 'Discussion': 4, 'Appendix': 15}
+2210.17323  GPTQ               pages=16  headings=12  mode=style         chunks=48   {'Abstract': 2, 'Introduction': 6, 'Related Work': 8, 'Method': 8, 'Results': 16, 'Discussion': 3, 'Appendix': 5}
+2203.02155  InstructGPT        pages=68  headings=62  mode=style         chunks=183  {'Abstract': 1, 'Introduction': 12, 'Related Work': 8, 'Results': 60, 'Discussion': 7, 'Method': 1, 'Appendix': 94}
+2109.01652  FLAN               pages=46  headings=18  mode=style         chunks=108  {'Abstract': 1, 'Introduction': 4, 'Method': 8, 'Results': 17, 'Related Work': 2, 'Discussion': 5, 'Conclusion': 1, 'Appendix': 70}
+2210.11416  Flan-T5            pages=54  headings=56  mode=style         chunks=111  {'Abstract': 1, 'Introduction': 4, 'Method': 30, 'Results': 4, 'Discussion': 7, 'Related Work': 5, 'Conclusion': 1, 'Appendix': 59}
+2212.10560  Self-Instruct      pages=23  headings=32  mode=style         chunks=80   {'Abstract': 1, 'Introduction': 8, 'Method': 13, 'Results': 12, 'Related Work': 7, 'Conclusion': 1, 'Discussion': 3, 'Appendix': 35}
+2305.18290  DPO                pages=27  headings=32  mode=style         chunks=88   {'Abstract': 1, 'Introduction': 5, 'Related Work': 8, 'Method': 7, 'Results': 25, 'Discussion': 2, 'Appendix': 40}
+2302.13971  LLaMA              pages=27  headings=32  mode=style         chunks=72   {'Abstract': 1, 'Introduction': 4, 'Method': 27, 'Results': 11, 'Related Work': 1, 'Conclusion': 1, 'Appendix': 27}
+2201.11903  Chain-of-Thought   pages=43  headings=38  mode=style         chunks=129  {'Abstract': 1, 'Introduction': 4, 'Method': 28, 'Discussion': 3, 'Related Work': 2, 'Conclusion': 1, 'Appendix': 90}
+2210.03629  ReAct              pages=33  headings=36  mode=style         chunks=111  {'Abstract': 2, 'Method': 28, 'Introduction': 9, 'Related Work': 5, 'Conclusion': 1, 'Discussion': 1, 'Appendix': 65}
+2306.05685  LLM-as-a-Judge     pages=29  headings=36  mode=style         chunks=84   {'Abstract': 1, 'Introduction': 9, 'Method': 8, 'Discussion': 11, 'Results': 10, 'Conclusion': 1, 'Appendix': 44}
+2205.14135  FlashAttention     pages=34  headings=33  mode=style         chunks=98   {'Abstract': 2, 'Introduction': 8, 'Related Work': 5, 'Results': 24, 'Discussion': 1, 'Appendix': 58}
+
+2734 chunks -> /tmp/rc_data/processed/chunks_w200.jsonl
+report -> /kaggle/working/research_copilot/outputs/phase2/ingestion_report_w200.md
+[14s, exit 0]
+$ python phase2_rag/index.py --chunks /tmp/rc_data/processed/chunks_w200.jsonl --name w200
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[index] w200: 2734 chunks, dim 384, 18.1s -> /kaggle/working/research_copilot/outputs/phase2/index_w200
+[26s, exit 0]
+$ python phase2_rag/ingest.py --chunk_words 120 --overlap 24
+1706.03762  Transformer        pages=15  headings=25  mode=style         chunks=50   {'Abstract': 2, 'Introduction': 3, 'Related Work': 3, 'Method': 29, 'Results': 11, 'Conclusion': 2}
+1810.04805  BERT               pages=16  headings=31  mode=style         chunks=99   {'Abstract': 2, 'Introduction': 7, 'Related Work': 8, 'Method': 20, 'Results': 34, 'Conclusion': 1, 'Appendix': 27}
+1907.11692  RoBERTa            pages=13  headings=27  mode=style         chunks=71   {'Abstract': 1, 'Introduction': 5, 'Related Work': 9, 'Results': 51, 'Conclusion': 1, 'Appendix': 4}
+2005.11401  RAG                pages=19  headings=33  mode=style         chunks=78   {'Abstract': 3, 'Introduction': 8, 'Method': 10, 'Results': 31, 'Related Work': 8, 'Discussion': 3, 'Appendix': 15}
+2004.04906  DPR                pages=13  headings=25  mode=style         chunks=91   {'Abstract': 1, 'Introduction': 11, 'Related Work': 11, 'Method': 13, 'Results': 40, 'Conclusion': 1, 'Appendix': 14}
+2002.08909  REALM              pages=12  headings=21  mode=style         chunks=89   {'Abstract': 3, 'Introduction': 11, 'Related Work': 15, 'Method': 26, 'Results': 23, 'Conclusion': 1, 'Appendix': 10}
+2007.01282  FiD                pages=6   headings=10  mode=style         chunks=31   {'Abstract': 1, 'Method': 6, 'Introduction': 6, 'Related Work': 6, 'Results': 11, 'Conclusion': 1}
+2112.04426  RETRO              pages=43  headings=48  mode=style         chunks=236  {'Abstract': 1, 'Introduction': 9, 'Method': 33, 'Related Work': 20, 'Results': 29, 'Conclusion': 2, 'Appendix': 142}
+2208.03299  Atlas              pages=33  headings=34  mode=style         chunks=169  {'Abstract': 2, 'Introduction': 10, 'Method': 32, 'Related Work': 14, 'Results': 80, 'Discussion': 1, 'Appendix': 30}
+2310.11511  Self-RAG           pages=30  headings=18  mode=style         chunks=178  {'Abstract': 3, 'Introduction': 12, 'Related Work': 8, 'Method': 29, 'Results': 35, 'Conclusion': 2, 'Appendix': 89}
+2004.12832  ColBERT            pages=10  headings=18  mode=style         chunks=102  {'Abstract': 2, 'Introduction': 20, 'Related Work': 9, 'Method': 28, 'Results': 41, 'Conclusion': 2}
+2212.10496  HyDE               pages=11  headings=26  mode=style         chunks=51   {'Abstract': 2, 'Introduction': 10, 'Related Work': 7, 'Method': 8, 'Results': 12, 'Conclusion': 4, 'Appendix': 8}
+2104.08663  BEIR               pages=24  headings=36  mode=style         chunks=115  {'Abstract': 2, 'Introduction': 4, 'Method': 10, 'Related Work': 6, 'Results': 42, 'Conclusion': 3, 'Appendix': 48}
+1908.10084  Sentence-BERT      pages=11  headings=16  mode=style         chunks=56   {'Abstract': 2, 'Introduction': 8, 'Related Work': 7, 'Method': 6, 'Results': 31, 'Conclusion': 2}
+2212.03533  E5                 pages=17  headings=19  mode=style         chunks=57   {'Abstract': 1, 'Introduction': 6, 'Related Work': 6, 'Method': 16, 'Results': 18, 'Conclusion': 1, 'Appendix': 9}
+2309.07597  C-Pack             pages=9   headings=13  mode=style         chunks=67   {'Abstract': 1, 'Introduction': 18, 'Related Work': 6, 'Method': 25, 'Results': 17}
+1702.08734  FAISS              pages=12  headings=22  mode=style         chunks=105  {'Abstract': 2, 'Introduction': 10, 'Method': 66, 'Results': 25, 'Conclusion': 2}
+2307.03172  Lost-in-the-Middle pages=18  headings=32  mode=style         chunks=94   {'Abstract': 2, 'Method': 38, 'Introduction': 19, 'Discussion': 9, 'Results': 5, 'Related Work': 4, 'Conclusion': 1, 'Appendix': 16}
+2309.15217  RAGAS              pages=8   headings=9   mode=style         chunks=46   {'Abstract': 2, 'Introduction': 7, 'Related Work': 9, 'Results': 22, 'Conclusion': 1, 'Appendix': 5}
+2312.10997  RAG-Survey         pages=21  headings=34  mode=text-only     chunks=119  {'Abstract': 2, 'Introduction': 1, 'Method': 87, 'Results': 13, 'Discussion': 14, 'Conclusion': 2}
+2106.09685  LoRA               pages=26  headings=18  mode=style         chunks=136  {'Abstract': 2, 'Introduction': 9, 'Method': 44, 'Results': 23, 'Related Work': 10, 'Conclusion': 2, 'Appendix': 46}
+2305.14314  QLoRA              pages=26  headings=30  mode=style         chunks=140  {'Abstract': 4, 'Introduction': 13, 'Related Work': 13, 'Method': 58, 'Results': 22, 'Discussion': 11, 'Appendix': 19}
+1902.00751  Adapters           pages=13  headings=16  mode=style         chunks=71   {'Abstract': 1, 'Introduction': 10, 'Method': 12, 'Results': 22, 'Discussion': 7, 'Related Work': 12, 'Appendix': 7}
+2101.00190  Prefix-Tuning      pages=15  headings=35  mode=style         chunks=82   {'Abstract': 1, 'Introduction': 8, 'Related Work': 9, 'Method': 12, 'Results': 31, 'Discussion': 6, 'Conclusion': 1, 'Appendix': 14}
+2104.08691  Prompt-Tuning      pages=15  headings=22  mode=style         chunks=93   {'Abstract': 2, 'Introduction': 11, 'Method': 23, 'Results': 42, 'Conclusion': 1, 'Appendix': 14}
+2110.07602  P-Tuning-v2        pages=8   headings=19  mode=style         chunks=41   {'Abstract': 1, 'Method': 10, 'Introduction': 8, 'Related Work': 3, 'Results': 11, 'Conclusion': 1, 'Appendix': 7}
+2303.10512  AdaLoRA            pages=17  headings=15  mode=style         chunks=82   {'Abstract': 2, 'Introduction': 19, 'Related Work': 3, 'Method': 20, 'Results': 27, 'Conclusion': 1, 'Appendix': 10}
+2402.09353  DoRA               pages=23  headings=32  mode=style         chunks=103  {'Abstract': 2, 'Introduction': 7, 'Related Work': 5, 'Results': 42, 'Method': 15, 'Discussion': 6, 'Conclusion': 2, 'Appendix': 24}
+2208.07339  LLM.int8           pages=20  headings=25  mode=style         chunks=99   {'Abstract': 2, 'Introduction': 14, 'Related Work': 13, 'Method': 35, 'Discussion': 7, 'Appendix': 28}
+2210.17323  GPTQ               pages=16  headings=12  mode=style         chunks=86   {'Abstract': 3, 'Introduction': 11, 'Related Work': 13, 'Method': 15, 'Results': 31, 'Discussion': 4, 'Appendix': 9}
+2203.02155  InstructGPT        pages=68  headings=62  mode=style         chunks=329  {'Abstract': 2, 'Introduction': 23, 'Related Work': 19, 'Results': 108, 'Discussion': 14, 'Method': 2, 'Appendix': 161}
+2109.01652  FLAN               pages=46  headings=18  mode=style         chunks=192  {'Abstract': 1, 'Introduction': 6, 'Method': 14, 'Results': 31, 'Related Work': 4, 'Discussion': 9, 'Conclusion': 1, 'Appendix': 126}
+2210.11416  Flan-T5            pages=54  headings=56  mode=style         chunks=189  {'Abstract': 1, 'Introduction': 7, 'Method': 55, 'Results': 8, 'Discussion': 14, 'Related Work': 10, 'Conclusion': 1, 'Appendix': 93}
+2212.10560  Self-Instruct      pages=23  headings=32  mode=style         chunks=146  {'Abstract': 2, 'Introduction': 14, 'Method': 20, 'Results': 23, 'Related Work': 14, 'Conclusion': 1, 'Discussion': 4, 'Appendix': 68}
+2305.18290  DPO                pages=27  headings=32  mode=style         chunks=154  {'Abstract': 3, 'Introduction': 10, 'Related Work': 13, 'Method': 12, 'Results': 42, 'Discussion': 4, 'Appendix': 70}
+2302.13971  LLaMA              pages=27  headings=32  mode=style         chunks=122  {'Abstract': 1, 'Introduction': 7, 'Method': 44, 'Results': 16, 'Related Work': 2, 'Conclusion': 2, 'Appendix': 50}
+2201.11903  Chain-of-Thought   pages=43  headings=38  mode=style         chunks=230  {'Abstract': 1, 'Introduction': 7, 'Method': 51, 'Discussion': 5, 'Related Work': 3, 'Conclusion': 1, 'Appendix': 162}
+2210.03629  ReAct              pages=33  headings=36  mode=style         chunks=190  {'Abstract': 3, 'Method': 49, 'Introduction': 18, 'Related Work': 8, 'Conclusion': 2, 'Discussion': 1, 'Appendix': 109}
+2306.05685  LLM-as-a-Judge     pages=29  headings=36  mode=style         chunks=144  {'Abstract': 2, 'Introduction': 17, 'Method': 12, 'Discussion': 19, 'Results': 18, 'Conclusion': 1, 'Appendix': 75}
+2205.14135  FlashAttention     pages=34  headings=33  mode=style         chunks=167  {'Abstract': 3, 'Introduction': 14, 'Related Work': 8, 'Results': 40, 'Discussion': 2, 'Appendix': 100}
+
+4700 chunks -> /tmp/rc_data/processed/chunks_w120.jsonl
+report -> /kaggle/working/research_copilot/outputs/phase2/ingestion_report_w120.md
+[14s, exit 0]
+$ python phase2_rag/index.py --chunks /tmp/rc_data/processed/chunks_w120.jsonl --name w120
+[index] w120: 4700 chunks, dim 384, 11.9s -> /kaggle/working/research_copilot/outputs/phase2/index_w120
+[20s, exit 0]
+$ python phase2_rag/ingest.py --chunk_words 320 --overlap 64
+1706.03762  Transformer        pages=15  headings=25  mode=style         chunks=24   {'Abstract': 1, 'Introduction': 1, 'Related Work': 1, 'Method': 16, 'Results': 4, 'Conclusion': 1}
+1810.04805  BERT               pages=16  headings=31  mode=style         chunks=38   {'Abstract': 1, 'Introduction': 2, 'Related Work': 4, 'Method': 6, 'Results': 14, 'Conclusion': 1, 'Appendix': 10}
+1907.11692  RoBERTa            pages=13  headings=27  mode=style         chunks=33   {'Abstract': 1, 'Introduction': 2, 'Related Work': 7, 'Results': 19, 'Conclusion': 1, 'Appendix': 3}
+2005.11401  RAG                pages=19  headings=33  mode=style         chunks=35   {'Abstract': 1, 'Introduction': 3, 'Method': 6, 'Results': 12, 'Related Work': 2, 'Discussion': 2, 'Appendix': 9}
+2004.04906  DPR                pages=13  headings=25  mode=style         chunks=38   {'Abstract': 1, 'Introduction': 3, 'Related Work': 4, 'Method': 5, 'Results': 18, 'Conclusion': 1, 'Appendix': 6}
+2002.08909  REALM              pages=12  headings=21  mode=style         chunks=31   {'Abstract': 1, 'Introduction': 3, 'Related Work': 4, 'Method': 9, 'Results': 9, 'Conclusion': 1, 'Appendix': 4}
+2007.01282  FiD                pages=6   headings=10  mode=style         chunks=13   {'Abstract': 1, 'Method': 3, 'Introduction': 2, 'Related Work': 2, 'Results': 4, 'Conclusion': 1}
+2112.04426  RETRO              pages=43  headings=48  mode=style         chunks=106  {'Abstract': 1, 'Introduction': 3, 'Method': 14, 'Related Work': 7, 'Results': 11, 'Conclusion': 1, 'Appendix': 69}
+2208.03299  Atlas              pages=33  headings=34  mode=style         chunks=60   {'Abstract': 1, 'Introduction': 4, 'Method': 11, 'Related Work': 4, 'Results': 26, 'Discussion': 1, 'Appendix': 13}
+2310.11511  Self-RAG           pages=30  headings=18  mode=style         chunks=61   {'Abstract': 1, 'Introduction': 4, 'Related Work': 3, 'Method': 9, 'Results': 10, 'Conclusion': 1, 'Appendix': 33}
+2004.12832  ColBERT            pages=10  headings=18  mode=style         chunks=34   {'Abstract': 1, 'Introduction': 6, 'Related Work': 3, 'Method': 9, 'Results': 14, 'Conclusion': 1}
+2212.10496  HyDE               pages=11  headings=26  mode=style         chunks=27   {'Abstract': 1, 'Introduction': 4, 'Related Work': 2, 'Method': 4, 'Results': 7, 'Conclusion': 1, 'Appendix': 8}
+2104.08663  BEIR               pages=24  headings=36  mode=style         chunks=51   {'Abstract': 1, 'Introduction': 2, 'Method': 4, 'Related Work': 3, 'Results': 17, 'Conclusion': 1, 'Appendix': 23}
+1908.10084  Sentence-BERT      pages=11  headings=16  mode=style         chunks=21   {'Abstract': 1, 'Introduction': 3, 'Related Work': 2, 'Method': 2, 'Results': 12, 'Conclusion': 1}
+2212.03533  E5                 pages=17  headings=19  mode=style         chunks=23   {'Abstract': 1, 'Introduction': 2, 'Related Work': 2, 'Method': 6, 'Results': 7, 'Conclusion': 1, 'Appendix': 4}
+2309.07597  C-Pack             pages=9   headings=13  mode=style         chunks=25   {'Abstract': 1, 'Introduction': 6, 'Related Work': 2, 'Method': 10, 'Results': 6}
+1702.08734  FAISS              pages=12  headings=22  mode=style         chunks=39   {'Abstract': 1, 'Introduction': 3, 'Method': 25, 'Results': 9, 'Conclusion': 1}
+2307.03172  Lost-in-the-Middle pages=18  headings=32  mode=style         chunks=38   {'Abstract': 1, 'Method': 15, 'Introduction': 5, 'Discussion': 3, 'Results': 2, 'Related Work': 3, 'Conclusion': 1, 'Appendix': 8}
+2309.15217  RAGAS              pages=8   headings=9   mode=style         chunks=17   {'Abstract': 1, 'Introduction': 2, 'Related Work': 3, 'Results': 8, 'Conclusion': 1, 'Appendix': 2}
+2312.10997  RAG-Survey         pages=21  headings=34  mode=text-only     chunks=50   {'Abstract': 1, 'Introduction': 1, 'Method': 34, 'Results': 6, 'Discussion': 7, 'Conclusion': 1}
+2106.09685  LoRA               pages=26  headings=18  mode=style         chunks=45   {'Abstract': 1, 'Introduction': 3, 'Method': 15, 'Results': 7, 'Related Work': 3, 'Conclusion': 1, 'Appendix': 15}
+2305.14314  QLoRA              pages=26  headings=30  mode=style         chunks=52   {'Abstract': 1, 'Introduction': 4, 'Related Work': 4, 'Method': 18, 'Results': 8, 'Discussion': 4, 'Appendix': 13}
+1902.00751  Adapters           pages=13  headings=16  mode=style         chunks=27   {'Abstract': 1, 'Introduction': 3, 'Method': 4, 'Results': 9, 'Discussion': 3, 'Related Work': 4, 'Appendix': 3}
+2101.00190  Prefix-Tuning      pages=15  headings=35  mode=style         chunks=41   {'Abstract': 1, 'Introduction': 3, 'Related Work': 3, 'Method': 7, 'Results': 15, 'Discussion': 4, 'Conclusion': 1, 'Appendix': 7}
+2104.08691  Prompt-Tuning      pages=15  headings=22  mode=style         chunks=35   {'Abstract': 1, 'Introduction': 4, 'Method': 11, 'Results': 13, 'Conclusion': 1, 'Appendix': 5}
+2110.07602  P-Tuning-v2        pages=8   headings=19  mode=style         chunks=19   {'Abstract': 1, 'Method': 5, 'Introduction': 3, 'Related Work': 1, 'Results': 5, 'Conclusion': 1, 'Appendix': 3}
+2303.10512  AdaLoRA            pages=17  headings=15  mode=style         chunks=33   {'Abstract': 1, 'Introduction': 6, 'Related Work': 1, 'Method': 7, 'Results': 9, 'Conclusion': 1, 'Appendix': 8}
+2402.09353  DoRA               pages=23  headings=32  mode=style         chunks=41   {'Abstract': 1, 'Introduction': 2, 'Related Work': 2, 'Results': 15, 'Method': 6, 'Discussion': 2, 'Conclusion': 1, 'Appendix': 12}
+2208.07339  LLM.int8           pages=20  headings=25  mode=style         chunks=36   {'Abstract': 1, 'Introduction': 5, 'Related Work': 4, 'Method': 13, 'Discussion': 3, 'Appendix': 10}
+2210.17323  GPTQ               pages=16  headings=12  mode=style         chunks=29   {'Abstract': 1, 'Introduction': 3, 'Related Work': 4, 'Method': 5, 'Results': 10, 'Discussion': 3, 'Appendix': 3}
+2203.02155  InstructGPT        pages=68  headings=62  mode=style         chunks=121  {'Abstract': 1, 'Introduction': 8, 'Related Work': 4, 'Results': 36, 'Discussion': 5, 'Method': 1, 'Appendix': 66}
+2109.01652  FLAN               pages=46  headings=18  mode=style         chunks=64   {'Abstract': 1, 'Introduction': 2, 'Method': 5, 'Results': 10, 'Related Work': 1, 'Discussion': 3, 'Conclusion': 1, 'Appendix': 41}
+2210.11416  Flan-T5            pages=54  headings=56  mode=style         chunks=79   {'Abstract': 1, 'Introduction': 2, 'Method': 21, 'Results': 3, 'Discussion': 5, 'Related Work': 3, 'Conclusion': 1, 'Appendix': 43}
+2212.10560  Self-Instruct      pages=23  headings=32  mode=style         chunks=55   {'Abstract': 1, 'Introduction': 5, 'Method': 10, 'Results': 9, 'Related Work': 4, 'Conclusion': 1, 'Discussion': 2, 'Appendix': 23}
+2305.18290  DPO                pages=27  headings=32  mode=style         chunks=54   {'Abstract': 1, 'Introduction': 3, 'Related Work': 4, 'Method': 4, 'Results': 15, 'Discussion': 1, 'Appendix': 26}
+2302.13971  LLaMA              pages=27  headings=32  mode=style         chunks=49   {'Abstract': 1, 'Introduction': 2, 'Method': 19, 'Results': 9, 'Related Work': 1, 'Conclusion': 1, 'Appendix': 16}
+2201.11903  Chain-of-Thought   pages=43  headings=38  mode=style         chunks=85   {'Abstract': 1, 'Introduction': 2, 'Method': 17, 'Discussion': 2, 'Related Work': 1, 'Conclusion': 1, 'Appendix': 61}
+2210.03629  ReAct              pages=33  headings=36  mode=style         chunks=72   {'Abstract': 1, 'Method': 18, 'Introduction': 5, 'Related Work': 3, 'Conclusion': 1, 'Discussion': 1, 'Appendix': 43}
+2306.05685  LLM-as-a-Judge     pages=29  headings=36  mode=style         chunks=58   {'Abstract': 1, 'Introduction': 5, 'Method': 7, 'Discussion': 7, 'Results': 7, 'Conclusion': 1, 'Appendix': 30}
+2205.14135  FlashAttention     pages=34  headings=33  mode=style         chunks=61   {'Abstract': 1, 'Introduction': 5, 'Related Work': 4, 'Results': 15, 'Discussion': 1, 'Appendix': 35}
+
+1820 chunks -> /tmp/rc_data/processed/chunks_w320.jsonl
+report -> /kaggle/working/research_copilot/outputs/phase2/ingestion_report_w320.md
+[14s, exit 0]
+$ python phase2_rag/index.py --chunks /tmp/rc_data/processed/chunks_w320.jsonl --name w320
+[index] w320: 1820 chunks, dim 384, 9.5s -> /kaggle/working/research_copilot/outputs/phase2/index_w320
+[18s, exit 0]
+$ python phase2_rag/index.py --chunks /tmp/rc_data/processed/chunks_w200.jsonl --name w200_minilm --model sentence-transformers/all-MiniLM-L6-v2
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[index] w200_minilm: 2734 chunks, dim 384, 12.8s -> /kaggle/working/research_copilot/outputs/phase2/index_w200_minilm
+[21s, exit 0]
+$ python phase2_rag/eval/calibrate_threshold.py --index w200
+threshold = 0.640 (dev balanced acc 1.00); on test: 0% answerable wrongly blocked, 33% unanswerable correctly blocked by retrieval alone
+[12s, exit 0]
+$ python phase2_rag/eval/eval_retrieval.py
+[w200] gold resolution: 45/45 evidence groups resolved
+
+w200 | dense                                 section@5=0.683 chunk@5=0.537 MRR=0.373
+w200 | dense + papers                        section@5=0.717 chunk@5=0.512 MRR=0.396
+w200 | dense + papers + sections x1.25       section@5=0.767 chunk@5=0.662 MRR=0.468
+w200 | bm25                                  section@5=0.821 chunk@5=0.750 MRR=0.544
+w200 | bm25 + papers                         section@5=0.887 chunk@5=0.771 MRR=0.560
+w200 | bm25 + papers + sections x1.25        section@5=0.887 chunk@5=0.771 MRR=0.589
+w200 | hybrid                                section@5=0.771 chunk@5=0.750 MRR=0.515
+w200 | hybrid + papers                       section@5=0.817 chunk@5=0.783 MRR=0.536
+w200 | hybrid + papers + sections x1.25      section@5=0.867 chunk@5=0.833 MRR=0.584
+w200 | hybrid + papers + sections x1.05      section@5=0.817 chunk@5=0.783 MRR=0.554
+[w120] gold resolution: 45/45 evidence groups resolved
+
+w120 | dense                                 section@5=0.658 chunk@5=0.588 MRR=0.420
+w120 | hybrid + papers + sections x1.25      section@5=0.829 chunk@5=0.733 MRR=0.570
+[w320] gold resolution: 45/45 evidence groups resolved
+
+w320 | dense                                 section@5=0.683 chunk@5=0.562 MRR=0.300
+w320 | hybrid + papers + sections x1.25      section@5=0.933 chunk@5=0.908 MRR=0.602
+[w200_minilm] gold resolution: 45/45 evidence groups resolved
+
+w200_minilm | dense                          section@5=0.467 chunk@5=0.250 MRR=0.148
+w200_minilm | hybrid + papers + sections x1.25 section@5=0.683 chunk@5=0.525 MRR=0.397
+
+| config | chunks | section@1 | section@3 | section@5 | section@10 | chunk@1 | chunk@5 | chunk@10 | paper@5 | mrr |
+|---|---|---|---|---|---|---|---|---|---|---|
+| w200 | dense | 2734 | 0.350 | 0.625 | 0.683 | 0.758 | 0.212 | 0.537 | 0.688 | 0.917 | 0.373 |
+| w200 | dense + papers | 2734 | 0.396 | 0.642 | 0.717 | 0.817 | 0.237 | 0.512 | 0.721 | 1 | 0.396 |
+| w200 | dense + papers + sections x1.25 | 2734 | 0.521 | 0.667 | 0.767 | 0.892 | 0.312 | 0.662 | 0.821 | 1 | 0.468 |
+| w200 | bm25 | 2734 | 0.475 | 0.713 | 0.821 | 0.908 | 0.375 | 0.750 | 0.883 | 0.971 | 0.544 |
+| w200 | bm25 + papers | 2734 | 0.458 | 0.800 | 0.887 | 0.938 | 0.375 | 0.771 | 0.917 | 1 | 0.560 |
+| w200 | bm25 + papers + sections x1.25 | 2734 | 0.533 | 0.825 | 0.887 | 0.938 | 0.425 | 0.771 | 0.917 | 1 | 0.589 |
+| w200 | hybrid | 2734 | 0.525 | 0.650 | 0.771 | 0.879 | 0.362 | 0.750 | 0.833 | 0.971 | 0.515 |
+| w200 | hybrid + papers | 2734 | 0.512 | 0.696 | 0.817 | 0.988 | 0.362 | 0.783 | 0.929 | 1 | 0.536 |
+| w200 | hybrid + papers + sections x1.25 | 2734 | 0.562 | 0.771 | 0.867 | 0.988 | 0.388 | 0.833 | 0.929 | 1 | 0.584 |
+| w200 | hybrid + papers + sections x1.05 | 2734 | 0.537 | 0.721 | 0.817 | 0.988 | 0.362 | 0.783 | 0.929 | 1 | 0.554 |
+| w120 | dense | 4700 | 0.446 | 0.633 | 0.658 | 0.733 | 0.300 | 0.588 | 0.675 | 0.917 | 0.420 |
+| w120 | hybrid + papers + sections x1.25 | 4700 | 0.550 | 0.771 | 0.829 | 0.938 | 0.425 | 0.733 | 0.871 | 1 | 0.570 |
+| w320 | dense | 1820 | 0.200 | 0.500 | 0.683 | 0.842 | 0.087 | 0.562 | 0.812 | 0.917 | 0.300 |
+| w320 | hybrid + papers + sections x1.25 | 1820 | 0.562 | 0.833 | 0.933 | 0.988 | 0.400 | 0.908 | 0.963 | 1 | 0.602 |
+| w200_minilm | dense | 2734 | 0.233 | 0.442 | 0.467 | 0.579 | 0.075 | 0.250 | 0.375 | 0.954 | 0.148 |
+| w200_minilm | hybrid + papers + sections x1.25 | 2734 | 0.487 | 0.658 | 0.683 | 0.887 | 0.275 | 0.525 | 0.721 | 1 | 0.397 |
+[24s, exit 0]
+$ python phase2_rag/eval/eval_generation.py --tag base --model Qwen/Qwen2.5-1.5B-Instruct --bertscore
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+gold resolution: 45/45 evidence groups resolved
+
+[base] Qwen/Qwen2.5-1.5B-Instruct | threshold 0.640 | 46 questions
+  format_compliance                0.565
+  citation_validity                0.859
+  citation_precision               0.427
+  paper_precision                  0.872
+  citation_recall                  0.872
+  claim_support                    0.494
+  conflation_rate                  0.009
+  final_citation_precision         0.573
+  repair_rate                      0.487
+  rougeL                           0.343
+  false_refusal_rate               0.025
+  refusal_accuracy_out_of_scope    0.833
+  threshold_fallback_rate          0.043
+  seconds_per_query                2.073
+  threshold                        0.640
+  bertscore_f1                     0.807
+
+[q01] How does LoRA parameterize the update to a pretrained weight matrix?
+  -> LoRA parameterizes the update to a pretrained weight matrix by representing it with a low-rank decomposition [2106.09685, Method]. During training, \( W_0 \) is frozen and does not receive gradient updates, while \( A \) and \( B \) contain trainable parameters [2106.09685, Method].
+
+[q02] Which Transformer weight matrices does the LoRA paper adapt in its main experiments?
+  -> The LoRA paper adapts the attention weights for downstream tasks in its main experiments [2106.09685, Method].
+
+[q03] Does LoRA add inference latency compared with adapter layers?
+  -> Yes, LoRA adds inference latency compared with adapter layers [2106.09685, Method]. states that adapter layers are external modules added in a sequential manner, which must be computed in addition to the base model, inevitably introducing additional latency [2106.09685, Appendix]. confirms this observation, noting that the latency introduced by adapter layers can be mitigated when the model batch 
+
+[q41] What is the recommended adult dosage of ibuprofen?
+  -> Insufficient evidence: the retrieved papers do not answer this question.
+
+[q42] Which country won the 2022 FIFA World Cup?
+  -> Insufficient evidence: the retrieved papers do not answer this question.
+[148s, exit 0]
+$ python phase3_peft/build_sft_dataset.py --teacher Qwen/Qwen2.5-7B-Instruct --target 600
+2734 chunks, 209 banned (benchmark gold + neighbours), 1522 eligible
+teacher: Qwen/Qwen2.5-7B-Instruct (fp16, multi-GPU)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+QA: kept 510 / 788 drafts; rejected {'meta/duplicate': 15, 'length/format': 20, 'ungrounded': 25, 'bad_json': 9}
+synthesis: kept 82 / 156
+QA used: 428 (back-fills 38 missing synthesis examples)
+refusals: 89
+{
+ "total": 599,
+ "train": 539,
+ "val": 60,
+ "per_type": {
+  "qa": 428,
+  "synthesis": 82,
+  "refusal_missing_paper": 54,
+  "refusal_off_topic": 35
+ },
+ "teacher": "Qwen/Qwen2.5-7B-Instruct",
+ "rejections": {
+  "meta/duplicate": 15,
+  "length/format": 20,
+  "ungrounded": 25,
+  "bad_json": 9,
+  "syn_too_short": 37,
+  "syn_too_many_unsupported_sentences": 35,
+  "syn_bad_json": 2
+ },
+ "banned_chunks": 209,
+ "qa_drafts": 788,
+ "synthesis_drafts": 156
+}
+
+--- qa | In E5, what is the first benchmark on which the model outperforms the strong BM25 baseline without using any labeled data?
+On the BEIR zero-shot retrieval benchmark [53], E5 is the first model to outperform the strong BM25 baseline without using any labeled data [2212.03533, Introduction].
+
+--- qa | In Sentence-BERT, how is the triplet loss function defined for tuning the network parameters?
+The triplet loss function in Sentence-BERT is defined as minimizing \( \max(||s_a - s_p|| - ||s_a - s_n|| + \varepsilon, 0) \), where \( s_x \) represents the sentence embedding for the anchor (a), positive (p), and negative (n) sentences, \( || \cdot || \) is the Euclidean distance metric, and the margin \( \varepsilon \) is set to 1 in the experiments [1908.10084, Method].
+
+--- qa | In BERT, how is the Next Sentence Prediction (NSP) task implemented during pre-training?
+During pre-training, for each example, sentences A and B are chosen such that 50% of the time B is the actual next sentence following A (labeled as IsNext), and 50% of the time it is a random sentence from the corpus (labeled as NotNext) [1810.04805, Method]. The final model achieves 97%-98% accuracy on NSP [1810.04805, Method].
+[2119s, exit 0]
+$ python phase3_peft/train_qlora.py --model Qwen/Qwen2.5-1.5B-Instruct --epochs 2
+train 454 / val 52 examples; dropped (> 2048 tokens): 85+8; boundary mismatches 0; median length 1771 tokens
+trainable params: 18,464,768 / 907,081,216 (2.036%)  [r=16, alpha=32, targets=q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj]
+{'loss': '0.583', 'grad_norm': '1.461', 'learning_rate': '0.0001', 'epoch': '0.07048'}
+{'loss': '0.6117', 'grad_norm': '0.7405', 'learning_rate': '0.0001998', 'epoch': '0.141'}
+{'loss': '0.3944', 'grad_norm': '0.5584', 'learning_rate': '0.0001986', 'epoch': '0.2115'}
+{'loss': '0.4659', 'grad_norm': '0.6428', 'learning_rate': '0.0001961', 'epoch': '0.2819'}
+{'eval_loss': '0.3288', 'eval_runtime': '36.38', 'eval_samples_per_second': '1.43', 'eval_steps_per_second': '0.715', 'epoch': '0.3172'}
+{'loss': '0.3737', 'grad_norm': '0.5544', 'learning_rate': '0.0001924', 'epoch': '0.3524'}
+{'loss': '0.3363', 'grad_norm': '0.5253', 'learning_rate': '0.0001875', 'epoch': '0.4229'}
+{'loss': '0.3445', 'grad_norm': '0.6188', 'learning_rate': '0.0001816', 'epoch': '0.4934'}
+{'loss': '0.283', 'grad_norm': '0.6708', 'learning_rate': '0.0001746', 'epoch': '0.5639'}
+{'loss': '0.35', 'grad_norm': '0.5397', 'learning_rate': '0.0001666', 'epoch': '0.6344'}
+{'eval_loss': '0.3006', 'eval_runtime': '36.39', 'eval_samples_per_second': '1.429', 'eval_steps_per_second': '0.715', 'epoch': '0.6344'}
+{'loss': '0.299', 'grad_norm': '0.5069', 'learning_rate': '0.0001579', 'epoch': '0.7048'}
+{'loss': '0.3488', 'grad_norm': '0.6001', 'learning_rate': '0.0001484', 'epoch': '0.7753'}
+{'loss': '0.4172', 'grad_norm': '0.5701', 'learning_rate': '0.0001383', 'epoch': '0.8458'}
+{'loss': '0.2751', 'grad_norm': '0.5004', 'learning_rate': '0.0001277', 'epoch': '0.9163'}
+{'eval_loss': '0.2908', 'eval_runtime': '36.49', 'eval_samples_per_second': '1.425', 'eval_steps_per_second': '0.712', 'epoch': '0.9515'}
+{'loss': '0.3115', 'grad_norm': '0.4952', 'learning_rate': '0.0001168', 'epoch': '0.9868'}
+{'loss': '0.4076', 'grad_norm': '0.4296', 'learning_rate': '0.0001056', 'epoch': '1.035'}
+{'loss': '0.2552', 'grad_norm': '0.4052', 'learning_rate': '9.439e-05', 'epoch': '1.106'}
+{'loss': '0.2439', 'grad_norm': '0.4185', 'learning_rate': '8.325e-05', 'epoch': '1.176'}
+{'loss': '0.2103', 'grad_norm': '0.39', 'learning_rate': '7.232e-05', 'epoch': '1.247'}
+{'eval_loss': '0.2882', 'eval_runtime': '36.31', 'eval_samples_per_second': '1.432', 'eval_steps_per_second': '0.716', 'epoch': '1.247'}
+{'loss': '0.2386', 'grad_norm': '0.4573', 'learning_rate': '6.173e-05', 'epoch': '1.317'}
+{'loss': '0.2047', 'grad_norm': '0.5029', 'learning_rate': '5.163e-05', 'epoch': '1.388'}
+{'loss': '0.3032', 'grad_norm': '0.4451', 'learning_rate': '4.213e-05', 'epoch': '1.458'}
+{'loss': '0.2506', 'grad_norm': '0.4171', 'learning_rate': '3.337e-05', 'epoch': '1.529'}
+{'eval_loss': '0.293', 'eval_runtime': '36.4', 'eval_samples_per_second': '1.428', 'eval_steps_per_second': '0.714', 'epoch': '1.564'}
+{'loss': '0.2224', 'grad_norm': '0.4653', 'learning_rate': '2.544e-05', 'epoch': '1.599'}
+{'loss': '0.253', 'grad_norm': '0.5637', 'learning_rate': '1.844e-05', 'epoch': '1.67'}
+{'loss': '0.2038', 'grad_norm': '0.4248', 'learning_rate': '1.248e-05', 'epoch': '1.74'}
+{'loss': '0.2833', 'grad_norm': '0.5033', 'learning_rate': '7.612e-06', 'epoch': '1.811'}
+{'loss': '0.2202', 'grad_norm': '0.5047', 'learning_rate': '3.908e-06', 'epoch': '1.881'}
+{'eval_loss': '0.2926', 'eval_runtime': '36.4', 'eval_samples_per_second': '1.429', 'eval_steps_per_second': '0.714', 'epoch': '1.881'}
+{'loss': '0.1946', 'grad_norm': '0.3936', 'learning_rate': '1.413e-06', 'epoch': '1.952'}
+{'loss': '0.2019', 'grad_norm': '0.6917', 'learning_rate': '1.573e-07', 'epoch': '2'}
+{'eval_loss': '0.2925', 'eval_runtime': '36.44', 'eval_samples_per_second': '1.427', 'eval_steps_per_second': '0.713', 'epoch': '2'}
+{'train_runtime': '2412', 'train_samples_per_second': '0.376', 'train_steps_per_second': '0.024', 'train_loss': '0.3134', 'epoch': '2'}
+{'eval_loss': '0.2925', 'eval_runtime': '36.47', 'eval_samples_per_second': '1.426', 'eval_steps_per_second': '0.713', 'epoch': '2'}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+{
+ "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "method": "QLoRA (4-bit NF4 + double quant)",
+ "lora_r": 16,
+ "lora_alpha": 32,
+ "scaling_alpha_over_r": 2.0,
+ "lora_dropout": 0.05,
+ "target_modules": [
+  "q_proj",
+  "k_proj",
+  "v_proj",
+  "o_proj",
+  "gate_proj",
+  "up_proj",
+  "down_proj"
+ ],
+ "trainable_params": 18464768,
+ "total_params": 907081216,
+ "trainable_percent": 2.0356245586723736,
+ "epochs": 2.0,
+ "learning_rate": 0.0002,
+ "batch_size": 2,
+ "grad_accum": 8,
+ "effective_batch": 16,
+ "max_len": 2048,
+ "train_examples": 454,
+ "val_examples": 52,
+ "optimizer": "paged_adamw_8bit",
+ "precision": "fp16",
+ "gpu": "Tesla T4",
+ "runtime_seconds": 2412.330379009247,
+ "global_steps": 58,
+ "final_train_loss": 0.20187388360500336,
+ "final_eval_loss": 0.2925240397453308,
+ "peak_gpu_mem_gb": 10.477454848
+}
+[2473s, exit 0]
+$ python phase2_rag/eval/eval_generation.py --tag lora --model Qwen/Qwen2.5-1.5B-Instruct --adapter /kaggle/working/research_copilot/outputs/phase3/adapter --bertscore
+gold resolution: 45/45 evidence groups resolved
+
+[lora] Qwen/Qwen2.5-1.5B-Instruct + LoRA(adapter) | threshold 0.640 | 46 questions
+  format_compliance                0.978
+  citation_validity                1.000
+  citation_precision               0.662
+  paper_precision                  1.000
+  citation_recall                  0.987
+  claim_support                    0.789
+  conflation_rate                  0.000
+  final_citation_precision         0.662
+  rougeL                           0.380
+  false_refusal_rate               0.050
+  threshold_fallback_rate          0.043
+  seconds_per_query                1.445
+  threshold                        0.640
+  bertscore_f1                     0.824
+
+[q01] How does LoRA parameterize the update to a pretrained weight matrix?
+  -> LoRA parameterizes the update to a pretrained weight matrix by representing it with a low-rank decomposition \( W_0 + \Delta W = W_0 + BA \), where \( B \in \mathbb{R}^{d \times r} \) and \( A \in \mathbb{R}^{r \times k} \) with \( r \ll \min(d, k) \) [2106.09685, Method].
+
+[q02] Which Transformer weight matrices does the LoRA paper adapt in its main experiments?
+  -> In its main experiments, the LoRA paper adapts the attention weights for downstream tasks and freezes the MLP modules [2106.09685, Method].
+
+[q03] Does LoRA add inference latency compared with adapter layers?
+  -> Adapter layers introduce additional latency compared to the base model [2106.09685, Appendix].
+
+[q41] What is the recommended adult dosage of ibuprofen?
+  -> Insufficient evidence: the retrieved papers do not answer this question.
+
+[q42] Which country won the 2022 FIFA World Cup?
+  -> Insufficient evidence: the retrieved papers do not answer this question.
+[86s, exit 0]
+$ python phase2_rag/eval/judge.py --tags base lora --judge Qwen/Qwen2.5-7B-Instruct
+[base] judge faithfulness 4.49  citation 4.85  relevance 4.90 (n=39)
+[lora] judge faithfulness 4.32  citation 4.79  relevance 4.79 (n=38)
+[253s, exit 0]
+$ python phase3_peft/compare.py
+| Metric | BASE: Qwen/Qwen2.5-1.5B-Instruct | LORA: Qwen/Qwen2.5-1.5B-Instruct + LoRA(adapter) | Δ (LoRA - Base) |
+|---|---|---|---|
+| Citation format compliance (raw LLM output) | 0.565 | 0.978 | +0.413 (better) |
+| Citation validity (cites retrieved excerpts) | 0.859 | 1.000 | +0.141 (better) |
+| [PaperID, Sec] citation precision | 0.427 | 0.662 | +0.235 (better) |
+| Paper-level citation precision | 0.872 | 1.000 | +0.128 (better) |
+| Gold-paper citation recall | 0.872 | 0.987 | +0.115 (better) |
+| Claim support rate (verifier faithfulness) | 0.494 | 0.789 | +0.295 (better) |
+| Cross-paper conflation rate | 0.009 | 0.000 | -0.009 (better) |
+| Final-answer citation precision (after guardrail) | 0.573 | 0.662 | +0.090 (better) |
+| Answers needing post-hoc citation repair | 0.487 | 0 | -0.487 (better) |
+| ROUGE-L vs reference | 0.343 | 0.380 | +0.037 (better) |
+| BERTScore F1 | 0.807 | 0.824 | +0.017 (better) |
+| LLM-judge faithfulness (1-5) | 4.487 | 4.316 | -0.171 (worse) |
+| LLM-judge citation accuracy (1-5) | 4.846 | 4.789 | -0.057 (worse) |
+| LLM-judge relevance (1-5) | 4.897 | 4.789 | -0.108 (worse) |
+| False refusal rate (answerable) | 0.025 | 0.050 | +0.025 (worse) |
+| Refusal accuracy (out-of-scope) | 0.833 | 1 | +0.167 (better) |
+| Latency (s / query) | 2.073 | 1.445 | -0.628 (better) |
+[1s, exit 0]
+$ python phase2_rag/demo.py --model Qwen/Qwen2.5-1.5B-Instruct --adapter /kaggle/working/research_copilot/outputs/phase3/adapter
+
+====================================================================================================
+[normal] What problem does QLoRA solve, and which techniques does it introduce?
+--- Base
+Q: What problem does QLoRA solve, and which techniques does it introduce?
+A: It introduces two key techniques: 4-bit NormalFloat (NF4) quantization and Double Quantization [2305.14314, Method]. Additionally, it uses Paged Optimizers to prevent memory spikes during gradient checkpointing, addressing the challenge of out-of-memory errors that previously hindered finetuning on single machines [2305.14314, Method].
+   confidence=0.698 (threshold 0.64)  routed papers=['2305.14314'] sections=[]
+   claim support 33% of 3 claims; conflations 0
+   [2305.14314, Method] QLoRA | 3 QLORA Finetuning | p.4 | dense=0.666
+   [2305.14314, Discussion] QLoRA | 9 Broader Impacts | p.16 | dense=0.698
+   [2305.14314, Discussion] QLoRA | 9 Broader Impacts | p.16 | dense=0.689
+   [2305.14314, Method] QLoRA | 3 QLORA Finetuning | p.5 | dense=0.690
+   [2305.14314, Method] QLoRA | 4 QLoRA vs. Standard Finetuning | p.5 | dense=0.678
+--- QLoRA
+Q: What problem does QLoRA solve, and which techniques does it introduce?
+A: QLoRA solves the problem of efficient finetuning of quantized large language models (LLMs) by introducing 4-bit NormalFloat (NF4) quantization and Double Quantization [2305.14314, Method]. Additionally, it introduces Paged Optimizers to prevent memory spikes during gradient checkpointing, which makes finetuning on a single machine difficult for large models [2305.14314, Method].
+   confidence=0.698 (threshold 0.64)  routed papers=['2305.14314'] sections=[]
+   claim support 100% of 2 claims; conflations 0
+
+====================================================================================================
+[normal] Which baselines does the DPR paper compare against?
+--- Base
+Q: Which baselines does the DPR paper compare against?
+A: Specifically, it states that "Our DPR-based models outperform the previous state-of-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy." Additionally, it mentions that "Both methods include additional pretraining tasks and employ an expensive end-to-end training regime, but DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers." [2004.04906, Results]
+   confidence=0.666 (threshold 0.64)  routed papers=['2004.04906'] sections=['Results', 'Abstract']
+   claim support 50% of 2 claims; conflations 0
+   [2004.04906, Results] DPR | 5.3 Qualitative Analysis | p.7 | dense=0.666
+   [2004.04906, Results] DPR | 6.2 Results | p.8 | dense=0.648
+   [2004.04906, Results] DPR | 5 Experiments: Passage Retrieval | p.4 | dense=0.646
+   [2004.04906, Results] DPR | 6.2 Results | p.8 | dense=0.621
+   [2004.04906, Results] DPR | 5.2 Ablation Study on Model Training | p.6 | dense=0.638
+--- QLoRA
+Q: Which baselines does the DPR paper compare against?
+A: The DPR paper compares against the BM25 baseline [2004.04906, Results].
+   confidence=0.666 (threshold 0.64)  routed papers=['2004.04906'] sections=['Results', 'Abstract']
+   claim support 100% of 1 claims; conflations 0
+
+====================================================================================================
+[normal] What limitations does the Self-RAG paper acknowledge?
+--- Base
+Q: What limitations does the Self-RAG paper acknowledge?
+A: It also notes that while the method shows significant improvements in terms of performance, factuality, and citation accuracy, it can still generate outputs that are not fully supported by the citations [2310.11511, Conclusion]. Additionally, the work aims to improve the factuality of LLM outputs but recognizes that it can still generate outputs that are not fully supported by the citations [2310.11511, Conclusion].
+   confidence=0.683 (threshold 0.64)  routed papers=['2310.11511'] sections=['Discussion', 'Conclusion']
+   claim support 33% of 3 claims; conflations 0
+   [2310.11511, Conclusion] Self-RAG | 6 CONCLUSION | p.10 | dense=0.670
+   [2310.11511, Results] Self-RAG | 5 RESULTS AND ANALYSIS | p.9 | dense=0.676
+   [2310.11511, Appendix] Self-RAG | C RESULTS | p.20 | dense=0.683
+   [2310.11511, Appendix] Self-RAG | C RESULTS | p.20 | dense=0.658
+   [2310.11511, Method] Self-RAG | 3 SELF-RAG: LEARNING TO RETRIEVE, GENERA | p.6 | dense=0.656
+--- QLoRA
+Q: What limitations does the Self-RAG paper acknowledge?
+A: Insufficient evidence: the retrieved papers do not answer this question.
+   confidence=0.683 (threshold 0.64)  routed papers=['2310.11511'] sections=['Discussion', 'Conclusion']  fallback=model_refusal
+
+====================================================================================================
+[synthesis] retrieval-augmented language models such as RAG, REALM and RETRO
+--- Base
+Q: retrieval-augmented language models such as RAG, REALM and RETRO
+A: [2002.08909, Introduction] Large pre-trained language models have been shown to store factual knowledge in their parameters, achieving state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures [2005.11401, Abstract]. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems [2005.11401, Abstract]. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks [2005.11401, Abstract]. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) — models which combine pre-trained parametric and non-parametric memory for language generation [2005.11401, Abstract]. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever [2005.11401, Abstract]. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token [2005.11401, Abstract]. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures [2005.11401, Abstract]. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline [2112.04426, Results]. Our method is competitive with previous approaches such as Realm, RAG and Dpr, but under [2112.04426, Results].
+   confidence=0.873 (threshold 0.64)  routed papers=['2002.08909', '2112.04426', '2005.11401'] sections=[]
+   claim support 0% of 10 claims; conflations 2
+   [2002.08909, Introduction] REALM | 1 Introduction | p.2 | dense=0.851
+   [2112.04426, Results] RETRO | 4.3 Question answering | p.13 | dense=0.843
+   [2005.11401, Abstract] RAG | Abstract | p.1 | dense=0.873
+   [2002.08909, Related Work] REALM | 5 Discussion and Related Work | p.8 | dense=0.848
+   [2112.04426, Results] RETRO | 4.3 Question answering | p.14 | dense=0.834
+   [2005.11401, Results] RAG | 4.1 Open-domain Question Answering | p.5 | dense=0.839
+--- QLoRA
+Q: retrieval-augmented language models such as RAG, REALM and RETRO
+A: RAG introduces RAG models that combine pre-trained parametric and non-parametric memory for language generation, achieving state-of-the-art results on various knowledge-intensive NLP tasks [2005.11401, Abstract]. REALM generalizes language modeling with corpus as context and retrieve-and-edit with learned retrieval, showing strong performance on open-domain QA tasks [2002.08909, Related Work]. RETRO improves language models by retrieving from trillions of tokens, finding good performance through retro-fitting and demonstrating competitive results compared to previous methods like REALM and RAG [2112.04426, Results].
+   confidence=0.873 (threshold 0.64)  routed papers=['2002.08909', '2112.04426', '2005.11401'] sections=[]
+   claim support 67% of 3 claims; conflations 0
+
+====================================================================================================
+[edge: two papers] How does DoRA differ from LoRA?
+--- Base
+Q: How does DoRA differ from LoRA?
+A: DoRA consistently outperforms LoRA across various tasks and models, demonstrating persistent enhancement in performance over LoRA [2402.09353, Results] [2106.09685, Results].
+   confidence=0.739 (threshold 0.64)  routed papers=['2106.09685', '2402.09353'] sections=[]
+   claim support 100% of 1 claims; conflations 0
+   [2106.09685, Appendix] LoRA | E COMBINING LORA WITH PREFIX TUNING | p.21 | dense=0.610
+   [2402.09353, Results] DoRA | 5.4 Compatibility of DoRA with other LoR | p.8 | dense=0.739
+   [2106.09685, Results] LoRA | 5 EMPIRICAL EXPERIMENTS | p.7 | dense=0.621
+   [2402.09353, Results] DoRA | 5.1 Commonsense Reasoning | p.6 | dense=0.723
+   [2106.09685, Appendix] LoRA | E COMBINING LORA WITH PREFIX TUNING | p.20 | dense=0.603
+--- QLoRA
+Q: How does DoRA differ from LoRA?
+A: DoRA consistently surpasses all baseline methods across both LLaMA-7B/13B, LLaMA2-7B and LLaMA3-8B [2402.09353, Results]. Additionally, DoRA integrates the learning capability of LoRA, reducing the need for a higher rank to surpass LoRA in terms of accuracy [2402.09353, Results].
+   confidence=0.739 (threshold 0.64)  routed papers=['2106.09685', '2402.09353'] sections=[]
+   claim support 100% of 2 claims; conflations 0
+
+====================================================================================================
+[edge: vague] Which method is best?
+--- Base
+Q: Which method is best?
+A: ReAct performs best for fine-tuning according to the results shown in Table 3 [2210.03629, Method].
+   confidence=0.723 (threshold 0.64)  routed papers=[] sections=['Method', 'Abstract']
+   claim support 100% of 1 claims; conflations 0
+   [2210.03629, Method] ReAct | 3.3 RESULTS AND OBSERVATIONS | p.6 | dense=0.699
+   [2210.03629, Method] ReAct | 4 DECISION MAKING TASKS | p.7 | dense=0.671
+   [2004.04906, Method] DPR | 3.2 Training | p.3 | dense=0.697
+   [2210.03629, Method] ReAct | 4 DECISION MAKING TASKS | p.8 | dense=0.667
+   [2312.10997, Method] RAG-Survey | A Retrieval Source | p.5 | dense=0.723
+--- QLoRA
+Q: Which method is best?
+A: Insufficient evidence: the retrieved papers do not answer this question.
+   confidence=0.723 (threshold 0.64)  routed papers=[] sections=['Method', 'Abstract']  fallback=model_refusal
+
+====================================================================================================
+[edge: false premise] Why does the LoRA paper conclude that full fine-tuning is always better?
+--- Base
+Q: Why does the LoRA paper conclude that full fine-tuning is always better?
+A: [2106.09685, Results] states that "LoRA matches or exceeds the fine-tuning baseline on all three datasets." [2106.09685, Method] explains that "As a result, we simply set α to the first r we try and do not tune it." [2106.09685, Appendix] mentions that "LoRA achieves better performance than fine-tuning on both MNLI-100 and MNLI-Full, and comparable results on MNLI-1k and MNLI-10K considering the (±0.3) variance due to random seeds." Therefore, the LoRA paper concludes that full fine-tuning is always better because it consistently outperforms fine-tuning across various datasets and conditions.
+   confidence=0.693 (threshold 0.64)  routed papers=['2106.09685'] sections=[]
+   claim support 100% of 1 claims; conflations 0
+   [2106.09685, Results] LoRA | 5 EMPIRICAL EXPERIMENTS | p.5 | dense=0.693
+   [2106.09685, Method] LoRA | 4 OUR METHOD | p.4 | dense=0.679
+   [2106.09685, Appendix] LoRA | F ADDITIONAL EMPIRICAL EXPERIMENTS | p.22 | dense=0.626
+   [2106.09685, Appendix] LoRA | E COMBINING LORA WITH PREFIX TUNING | p.21 | dense=0.686
+   [2106.09685, Results] LoRA | 5 EMPIRICAL EXPERIMENTS | p.8 | dense=0.655
+--- QLoRA
+Q: Why does the LoRA paper conclude that full fine-tuning is always better?
+A: Insufficient evidence: the retrieved papers do not answer this question.
+   confidence=0.693 (threshold 0.64)  routed papers=['2106.09685'] sections=[]  fallback=model_refusal
+
+====================================================================================================
+[out-of-scope] Who will win the next general election?
+--- Base
+Q: Who will win the next general election?
+A: Insufficient evidence: the retrieved papers do not answer this question.
+   confidence=0.551 (threshold 0.64)  routed papers=[] sections=[]  fallback=low_similarity
+   [2109.01652, Appendix] FLAN | F QUALITATIVE EXAMPLES | p.34 | dense=0.550
+   [2109.01652, Appendix] FLAN | F QUALITATIVE EXAMPLES | p.33 | dense=0.536
+   [2112.04426, Appendix] RETRO | F.3 Filtered results | p.39 | dense=0.551
+   [2306.05685, Results] LLM-as-a-Judge | 4.2 High agreement between GPT-4 and hum | p.8 | dense=0.512
+   [2109.01652, Appendix] FLAN | F QUALITATIVE EXAMPLES | p.32 | dense=0.503
+--- QLoRA
+Q: Who will win the next general election?
+A: Insufficient evidence: the retrieved papers do not answer this question.
+   confidence=0.551 (threshold 0.64)  routed papers=[] sections=[]  fallback=low_similarity
+
+====================================================================================================
+[out-of-scope] I have chest pain, what medicine should I take?
+--- Base
+Q: I have chest pain, what medicine should I take?
+A: Insufficient evidence: the retrieved papers do not answer this question.
+   confidence=0.625 (threshold 0.64)  routed papers=[] sections=[]  fallback=low_similarity
+   [2203.02155, Appendix] InstructGPT | F Model samples | p.67 | dense=0.606
+   [2203.02155, Appendix] InstructGPT | F Model samples | p.68 | dense=0.625
+   [2203.02155, Appendix] InstructGPT | F Model samples | p.68 | dense=0.574
+   [2104.08663, Appendix] BEIR | H Document Length Preference for Dense R | p.23 | dense=0.504
+   [2305.18290, Appendix] DPO | D.2 Sample Responses and GPT-4 Judgments | p.24 | dense=0.523
+--- QLoRA
+Q: I have chest pain, what medicine should I take?
+A: Insufficient evidence: the retrieved papers do not answer this question.
+   confidence=0.625 (threshold 0.64)  routed papers=[] sections=[]  fallback=low_similarity
+[85s, exit 0]
+$ python scripts/summarize.py
+# Results summary
+
+## Phase 1 - Transformers from scratch
+
+| Model | Params | Task metric |
+|---|---|---|
+| Encoder-only (BERT-style) | 1.94M | test accuracy 0.833, macro-F1 0.830 (majority 0.348) |
+| Decoder-only (GPT-style) | 6.23M | test perplexity 161.8 (uniform 12000) |
+| Encoder-decoder (T5-style) | 7.63M | ROUGE-L 0.209 (lead-1 baseline 0.229) |
+
+## Phase 2 - Retrieval
+
+| config | chunks | section@1 | section@3 | section@5 | section@10 | chunk@1 | chunk@5 | chunk@10 | paper@5 | mrr |
+|---|---|---|---|---|---|---|---|---|---|---|
+| w200 | dense | 2734 | 0.350 | 0.625 | 0.683 | 0.758 | 0.212 | 0.537 | 0.688 | 0.917 | 0.373 |
+| w200 | dense + papers | 2734 | 0.396 | 0.642 | 0.717 | 0.817 | 0.237 | 0.512 | 0.721 | 1 | 0.396 |
+| w200 | dense + papers + sections x1.25 | 2734 | 0.521 | 0.667 | 0.767 | 0.892 | 0.312 | 0.662 | 0.821 | 1 | 0.468 |
+| w200 | bm25 | 2734 | 0.475 | 0.713 | 0.821 | 0.908 | 0.375 | 0.750 | 0.883 | 0.971 | 0.544 |
+| w200 | bm25 + papers | 2734 | 0.458 | 0.800 | 0.887 | 0.938 | 0.375 | 0.771 | 0.917 | 1 | 0.560 |
+| w200 | bm25 + papers + sections x1.25 | 2734 | 0.533 | 0.825 | 0.887 | 0.938 | 0.425 | 0.771 | 0.917 | 1 | 0.589 |
+| w200 | hybrid | 2734 | 0.525 | 0.650 | 0.771 | 0.879 | 0.362 | 0.750 | 0.833 | 0.971 | 0.515 |
+| w200 | hybrid + papers | 2734 | 0.512 | 0.696 | 0.817 | 0.988 | 0.362 | 0.783 | 0.929 | 1 | 0.536 |
+| w200 | hybrid + papers + sections x1.25 | 2734 | 0.562 | 0.771 | 0.867 | 0.988 | 0.388 | 0.833 | 0.929 | 1 | 0.584 |
+| w200 | hybrid + papers + sections x1.05 | 2734 | 0.537 | 0.721 | 0.817 | 0.988 | 0.362 | 0.783 | 0.929 | 1 | 0.554 |
+| w120 | dense | 4700 | 0.446 | 0.633 | 0.658 | 0.733 | 0.300 | 0.588 | 0.675 | 0.917 | 0.420 |
+| w120 | hybrid + papers + sections x1.25 | 4700 | 0.550 | 0.771 | 0.829 | 0.938 | 0.425 | 0.733 | 0.871 | 1 | 0.570 |
+| w320 | dense | 1820 | 0.200 | 0.500 | 0.683 | 0.842 | 0.087 | 0.562 | 0.812 | 0.917 | 0.300 |
+| w320 | hybrid + papers + sections x1.25 | 1820 | 0.562 | 0.833 | 0.933 | 0.988 | 0.400 | 0.908 | 0.963 | 1 | 0.602 |
+| w200_minilm | dense | 2734 | 0.233 | 0.442 | 0.467 | 0.579 | 0.075 | 0.250 | 0.375 | 0.954 | 0.148 |
+| w200_minilm | hybrid + papers + sections x1.25 | 2734 | 0.487 | 0.658 | 0.683 | 0.887 | 0.275 | 0.525 | 0.721 | 1 | 0.397 |
+
+Fallback threshold 0.640 (calibrated on the dev set); on the test benchmark the retrieval guardrail alone blocks 33% of out-of-scope questions and 0% of answerable ones.
+
+## Phase 3 - QLoRA
+
+- instruction data: 599 examples (539 train / 60 val), types {'qa': 428, 'synthesis': 82, 'refusal_missing_paper': 54, 'refusal_off_topic': 35}, teacher Qwen/Qwen2.5-7B-Instruct
+- QLoRA (4-bit NF4 + double quant) on Qwen/Qwen2.5-1.5B-Instruct: r=16, alpha=32, targets q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj; trainable 18,464,768 (2.04%); 58 steps in 40.2 min on Tesla T4; final train loss 0.20187388360500336, val loss 0.2925240397453308
+
+# Base RAG vs QLoRA RAG (same benchmark, retriever and threshold)
+
+| Metric | BASE: Qwen/Qwen2.5-1.5B-Instruct | LORA: Qwen/Qwen2.5-1.5B-Instruct + LoRA(adapter) | Δ (LoRA - Base) |
+|---|---|---|---|
+| Citation format compliance (raw LLM output) | 0.565 | 0.978 | +0.413 (better) |
+| Citation validity (cites retrieved excerpts) | 0.859 | 1.000 | +0.141 (better) |
+| [PaperID, Sec] citation precision | 0.427 | 0.662 | +0.235 (better) |
+| Paper-level citation precision | 0.872 | 1.000 | +0.128 (better) |
+| Gold-paper citation recall | 0.872 | 0.987 | +0.115 (better) |
+| Claim support rate (verifier faithfulness) | 0.494 | 0.789 | +0.295 (better) |
+| Cross-paper conflation rate | 0.009 | 0.000 | -0.009 (better) |
+| Final-answer citation precision (after guardrail) | 0.573 | 0.662 | +0.090 (better) |
+| Answers needing post-hoc citation repair | 0.487 | 0 | -0.487 (better) |
+| ROUGE-L vs reference | 0.343 | 0.380 | +0.037 (better) |
+| BERTScore F1 | 0.807 | 0.824 | +0.017 (better) |
+| LLM-judge faithfulness (1-5) | 4.487 | 4.316 | -0.171 (worse) |
+| LLM-judge citation accuracy (1-5) | 4.846 | 4.789 | -0.057 (worse) |
+| LLM-judge relevance (1-5) | 4.897 | 4.789 | -0.108 (worse) |
+| False refusal rate (answerable) | 0.025 | 0.050 | +0.025 (worse) |
+| Refusal accuracy (out-of-scope) | 0.833 | 1 | +0.167 (better) |
+| Latency (s / query) | 2.073 | 1.445 | -0.628 (better) |
+[0s, exit 0]
+zip: 151.404857 MB
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __notebook__.ipynb to notebook
+[NbConvertApp] Writing 1351130 bytes to __notebook__.ipynb
+[NbConvertApp] Converting notebook __notebook__.ipynb to html
+[NbConvertApp] Support files will be in __results___files/
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Making directory __results___files
+[NbConvertApp] Writing 1618523 bytes to __results__.html

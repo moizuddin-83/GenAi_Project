@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Copilot</title>
+<meta name="claude:search" content="A chat-style research-paper assistant: upload PDF papers, ask questions in your own words, and get answers in which every sentence cites the paper and section it came from, with sources and a citation check. Dark navy page with a 3D galaxy where each paper is a spiral of its passages and the cited ones light up, plus a custom animated cursor. Similar to a chat-with-your-PDF or RAG assistant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#061a2f;--glass:rgba(6,26,47,.74);--ink:#eef6ff;--mute:#a7bdd2;--sky:#8fd3ff;--pink:#ff5c8a;--line:rgba(143,211,255,.22);--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(1200px 700px at 50% 30%,#0f3157 0,var(--bg) 55%,#061a2f 100%) fixed;color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+#bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+#labels{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#labels div{position:absolute;left:0;top:0;font:600 13px/1 "Hanken Grotesk",sans-serif;color:var(--sky);background:rgba(6,26,47,.6);border:1px solid var(--line);padding:5px 9px;border-radius:999px;white-space:nowrap;transition:opacity .3s}
+claude-header{position:relative;z-index:3;display:flex;align-items:center;gap:16px;min-height:60px;padding:8px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:var(--ink);text-decoration:none;margin-inline-end:auto}
+main{position:relative;z-index:2;max-width:820px;margin:0 auto;padding:0 18px 40px}
+.hero{text-align:center;padding:9vh 0 26px;transition:padding .5s}
+body.chat .hero{padding:2vh 0 10px}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.04;font-weight:600;margin:0;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:18px;margin:14px auto 0;max-width:34em}
+body.chat .sub{display:none}
+body.chat h1{font-size:clamp(26px,3.6vw,34px)}
+#thread{display:grid;gap:26px;margin:10px 0 24px}
+.dock{position:sticky;bottom:14px;display:grid;gap:10px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.drop{display:grid;justify-items:center;gap:10px;text-align:center;padding:30px 16px;border:2px dashed rgba(143,211,255,.45);border-radius:18px;transition:background .2s,border-color .2s}
+.drop.over,body.over .drop{background:rgba(143,211,255,.1);border-color:var(--sky)}
+.drop b{font-size:20px;font-weight:600}
+.drop span{color:var(--mute)}
+.up{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;background:var(--sky);color:var(--bg);font-weight:700;padding:0 20px;min-height:46px}
+.up:hover{background:#b5e3ff}
+#file{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.papers{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pchip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:rgba(143,211,255,.08);border-radius:999px;padding:2px 4px 2px 6px;min-height:40px;max-width:100%}
+.pchip .pname{border:0;background:transparent;font-weight:600;color:var(--sky);padding:6px 6px;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchip .pname small{color:var(--mute);font:400 13px var(--mono);margin-left:6px}
+.pchip input{width:10em;background:var(--deep);border:1px solid var(--sky);border-radius:8px;padding:5px 8px;font-weight:600}
+.px{border:0;background:transparent;color:var(--mute);width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1}
+.px:hover{color:var(--pink);background:rgba(255,92,138,.12)}
+.pchip.busy{padding:2px 14px;color:var(--mute);gap:10px}
+.pchip.err{border-color:var(--pink);color:#ffc2d3;padding-left:14px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(143,211,255,.3);border-top-color:var(--sky);animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.add{border:1px dashed rgba(143,211,255,.5);background:transparent;color:var(--sky);border-radius:999px;padding:0 16px;min-height:40px;font-weight:600}
+.add:hover{border-style:solid;background:rgba(143,211,255,.08)}
+.bar{display:flex;align-items:flex-end;gap:8px;background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:8px}
+.bar:focus-within{border-color:var(--sky);box-shadow:0 0 0 4px rgba(143,211,255,.12)}
+.clip{flex:none;width:46px;height:46px;border-radius:12px;border:0;background:transparent;color:var(--sky);display:grid;place-items:center}
+.clip:hover{background:rgba(143,211,255,.12)}
+textarea{flex:1;resize:none;background:transparent;border:0;font-size:18px;line-height:1.4;padding:11px 4px;max-height:160px;min-height:46px}
+textarea:focus{outline:none}
+textarea:disabled{opacity:.6}
+#go{flex:none;min-width:46px;height:46px;border:0;border-radius:12px;background:var(--pink);color:#fff;font-weight:700;padding:0 18px;display:flex;align-items:center;gap:8px;transition:transform .15s}
+#go:hover:not(:disabled){transform:translateY(-1px)}
+#go:disabled{opacity:.4;cursor:not-allowed}
+#go.stop{background:transparent;border:2px solid var(--pink);color:var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sugg button,.mode{border:1px solid var(--line);background:transparent;border-radius:999px;padding:0 14px;min-height:38px;font-size:15px;color:var(--ink);text-align:left}
+.sugg button:hover,.mode:hover{border-color:var(--sky);background:rgba(143,211,255,.08)}
+.mode{color:var(--mute)}
+.mode[aria-pressed=true]{background:var(--sky);color:var(--bg);border-color:var(--sky);font-weight:600}
+.sugg{display:contents}
+.turn{display:grid;gap:10px}
+.you{justify-self:end;max-width:85%;margin:0;background:var(--pink);color:#fff;padding:10px 16px;border-radius:18px 18px 4px 18px;font-weight:500}
+.bot{background:var(--ink);color:var(--bg);border-radius:4px 22px 22px 22px;padding:16px 20px 14px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 10px;padding:0}
+.pipe li{font:500 13px/1 var(--mono);color:#6d86a0;background:#dbe9f6;border-radius:999px;padding:6px 10px;display:flex;align-items:center;gap:6px}
+.pipe li::before{content:"";width:7px;height:7px;border-radius:50%;background:#a7bdd2}
+.pipe li.run{color:var(--bg)}
+.pipe li.run::before{background:var(--pink);animation:pu 1s ease-in-out infinite}
+.pipe li.done{color:var(--bg);background:#cfe9fb}
+.pipe li.done::before{background:#1b7fbf}
+.pipe li.stop{color:#b0174a;background:#ffe0e8}
+.pipe li.stop::before{background:#b0174a}
+.pipe li.warn{color:#7a5200;background:#fff0c7}
+.pipe li.warn::before{background:#d99a00}
+@keyframes pu{50%{transform:scale(1.6);opacity:.5}}
+.atext{font-size:18px;line-height:1.62;white-space:pre-wrap}
+.atext.draft{color:#3a5876}
+.atext.refused{color:#b0174a;font-weight:600}
+.cite{display:inline;border:0;border-radius:6px;background:var(--bg);color:var(--sky);font:500 13px/1 var(--mono);padding:4px 7px;margin:0 2px;vertical-align:2px;white-space:nowrap}
+.cite:hover,.cite.on{background:var(--pink);color:#fff}
+.anote{margin:10px 0 0;font-size:14px;color:#3a5876}
+.anote:empty{display:none}
+.abar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.abar button{border:1px solid rgba(10,37,64,.22);background:transparent;color:var(--bg);border-radius:999px;padding:0 14px;min-height:36px;font-weight:600;font-size:14px}
+.abar button:hover,.abar button[aria-expanded=true]{border-color:var(--bg);background:rgba(10,37,64,.06)}
+.abar b{font-family:var(--mono);font-weight:500;margin-left:4px;color:#1b7fbf}
+.ev{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.evi{border:1px solid #cfe0ef;border-radius:14px;padding:10px 14px;transition:border-color .3s,background .3s}
+.evi.on{border-color:var(--pink);background:#fff0f4}
+.eh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:#3a5876}
+.eh b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pink);color:#fff;font-size:13px}
+.eh code{font:500 13px var(--mono);color:#1b6fa8}
+.evi p{margin:6px 0 0;font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.evi.open p{display:block}
+.more{border:0;background:transparent;color:#1b6fa8;padding:4px 0 0;font-size:14px;min-height:30px}
+.chk{margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:#3a5876;font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid #cfe0ef}
+td{padding:8px;border-bottom:1px solid #e1ecf6;vertical-align:top}
+td.n{font-family:var(--mono);white-space:nowrap}
+.ok{color:#1b7fbf;font-weight:700}
+.bad{color:#b0174a;font-weight:700}
+.warn{color:#8a5d00;font-weight:700}
+footer{position:relative;z-index:2;max-width:820px;margin:0 auto;padding:10px 18px 30px;color:var(--mute);font-size:13px;text-align:center}
+#cdot,#cring{position:fixed;left:0;top:0;z-index:50;pointer-events:none;border-radius:50%;display:none}
+#cdot{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--pink)}
+#cring{width:36px;height:36px;margin:-18px 0 0 -18px;border:1.5px solid var(--sky);transition:width .2s,height .2s,margin .2s,background .2s,border-color .2s,opacity .2s}
+#cring.hover{width:58px;height:58px;margin:-29px 0 0 -29px;background:rgba(143,211,255,.12);border-color:var(--pink)}
+#cring.text{width:6px;height:28px;margin:-14px 0 0 -3px;border-radius:3px;background:rgba(143,211,255,.25);border-color:transparent}
+#cring.down{width:24px;height:24px;margin:-12px 0 0 -12px}
+.ripple{position:fixed;z-index:49;pointer-events:none;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--pink);animation:rp .6s ease-out forwards}
+@keyframes rp{to{transform:scale(7);opacity:0}}
+html.cc,html.cc *{cursor:none!important}
+html.cc textarea,html.cc input{cursor:text!important}
+html.cc #cdot,html.cc #cring{display:block}
+@media(max-width:600px){.hero{padding-top:5vh}h1{font-size:34px}.sub{font-size:16px}.you{max-width:95%}.bot{padding:14px}.atext{font-size:17px}#go span{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:#3a5876}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<claude-header>
+  <a class="brand" href="#top" aria-label="Research Copilot">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 7l8 7 8-7M6 21l8-7 8 7" stroke="#8fd3ff" stroke-width="1.6" fill="none" opacity=".7"/><circle cx="6" cy="7" r="3" fill="#8fd3ff"/><circle cx="22" cy="7" r="3" fill="#8fd3ff"/><circle cx="6" cy="21" r="3" fill="#8fd3ff"/><circle cx="22" cy="21" r="3" fill="#8fd3ff"/><circle cx="14" cy="14" r="3.6" fill="#ff5c8a"/></svg>
+    Research Copilot
+  </a>
+</claude-header>
+
+<main id="top">
+  <section class="hero">
+    <h1>Ask your papers anything</h1>
+    <p class="sub">Upload PDFs, ask in your own words, and every sentence of the answer cites the exact section it came from.</p>
+  </section>
+
+  <div id="thread" aria-live="polite"></div>
+
+  <div class="dock">
+    <div id="drop" class="drop">
+      <svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"><path d="M11 5h13l8 8v22H11z" fill="none" stroke="#8fd3ff" stroke-width="2"/><path d="M24 5v8h8" fill="none" stroke="#8fd3ff" stroke-width="2"/><path d="M21.5 31V19m-5 5 5-5 5 5" fill="none" stroke="#ff5c8a" stroke-width="2.2"/></svg>
+      <b>Drop research papers here</b>
+      <button type="button" class="up" data-upload>Upload PDF</button>
+      <span>or paste a PDF with Ctrl+V</span>
+    </div>
+    <div id="papers" class="papers" hidden></div>
+    <form id="askf" class="bar" autocomplete="off">
+      <button type="button" class="clip" data-upload aria-label="Upload PDF papers"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Your question</label>
+      <textarea id="q" rows="1" placeholder="Add a paper first"></textarea>
+      <button id="go" type="submit" aria-label="Ask"><span>Ask</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </form>
+    <div class="row">
+      <button type="button" id="mode" class="mode" aria-pressed="false">Related-work paragraph</button>
+      <div id="sugg" class="sugg"></div>
+    </div>
+    <input id="file" type="file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
+  </div>
+</main>
+<footer>Papers stay in this browser. Search runs here; Claude writes each answer only from the passages it is shown.<br>DS462 Research Copilot · Saad Mirza, Mian Moiz Ud Din, Hassan Khalid · GIK Institute</footer>
+
+<template id="tpl">
+  <article class="turn">
+    <p class="you"></p>
+    <div class="bot">
+      <ol class="pipe"><li data-s="search">Search</li><li data-s="check">Evidence</li><li data-s="write">Write</li><li data-s="verify">Verify</li></ol>
+      <div class="atext draft">Searching your papers…</div>
+      <p class="anote"></p>
+      <div class="abar">
+        <button type="button" class="tsrc" aria-expanded="false" hidden>Sources<b></b></button>
+        <button type="button" class="tchk" aria-expanded="false" hidden>Citation check<b></b></button>
+        <button type="button" class="tcopy" hidden>Copy</button>
+      </div>
+      <ol class="ev" hidden></ol>
+      <div class="chk" hidden><table class="stack"><thead><tr><th>Claim</th><th>Cites</th><th>Word match</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </article>
+</template>
+
+<div id="cdot"></div><div id="cring"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const words = t => t.split(/\s+/).filter(Boolean).length;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- prompts (phase2_rag/prompts.py) ---------------- */
+const FALLBACK = "Insufficient evidence: the retrieved papers do not answer this question.";
+const SYSTEM = "You are a research copilot that answers questions about research papers.\n" +
+  "Use ONLY the context excerpts given below. Never use outside knowledge.\n" +
+  "Citation rules:\n" +
+  "- End every sentence with at least one citation copied exactly from an excerpt header, in the form [PaperID, Section], for example {ex}.\n" +
+  "- Cite only excerpts that support the sentence. Never invent paper IDs, sections or numbers.\n" +
+  "- Write plain sentences: no headings, lists or markdown.\n" +
+  "If the excerpts do not contain the answer, reply exactly: " + FALLBACK;
+const TASKS = {
+  qa: "Question: {q}\nAnswer in 1-4 sentences and cite every sentence.",
+  rw: "Task: write one related-work paragraph (4-6 sentences) about: {q}\nCompare the approaches of the different papers and cite every sentence."
+};
+const REMINDER = "Format: put the tag of the supporting excerpt at the end of EVERY sentence, before the full stop, copied exactly from the excerpt header (for example {ex}). If the excerpts do not answer it, reply exactly: " + FALLBACK;
+const REFUSAL = /insufficient evidence|(do|does|did) not (contain|provide|mention|include|discuss|specify)|(not|no) (information|evidence) (is |was )?(provided|available|given)|cannot be answered|not (mentioned|provided|available|stated) in the (context|excerpts|papers)|unable to answer/i;
+const isRefusal = t => REFUSAL.test(t.trim().slice(0, 250)) && words(t) < 60;
+const TAU = 0.5;
+
+/* ---------------- text utilities (bm25.py, chunker.py) ---------------- */
+const STOP = new Set(`a an the of to in on for and or with by from as is are was were be been being that this these
+those it its at which who whom whose what when where how why than then into over under such can could may might
+will would should do does did not no we our they their there here also more most less very using use used via
+between across each both about paper papers authors propose proposed show shows according`.split(/\s+/));
+const TOKEN = /[a-z0-9]+(?:[.\-][a-z0-9]+)*/g;
+const toks = t => (t.toLowerCase().match(TOKEN) || []).filter(w => !STOP.has(w));
+const stem = w => w.length > 4 ? w.replace(/ies$/, "y").replace(/(es|s|ed|ing|e)$/, "") : w;
+const content = t => new Set(toks(t).filter(w => w.length > 2 || /^\d+$/.test(w)).map(stem));
+const ABBR = /(?:\bet al|\be\.g|\bi\.e|\bcf|\bvs|\bFigs?|\bEqs?|\bSecs?|\bTab|\bApp|\bRef|\bresp|\bapprox|\bNo|\bal)\.$/i;
+function splitSentences(text) {
+  const out = [];
+  for (const p of text.trim().split(/(?<=[.!?])\s+(?=["'(\[]?[A-Z0-9])/)) {
+    if (out.length && ABBR.test(out[out.length - 1])) out[out.length - 1] += " " + p; else out.push(p);
+  }
+  return out.map(s => s.trim()).filter(Boolean);
+}
+const NUM = /(?<![\w.])\d+(?:[.,]\d+)?(?:\s?%|x\b|×)?/g;
+const nums = t => new Set((t.match(NUM) || []).map(n => n.replace(/[\s,]/g, "").replace(/[%x×]+$/, "")));
+
+/* ---------------- PDF -> sections (pdf_parser.py) ---------------- */
+const NOT_INDEXED = new Set(["Front", "References", "Acknowledgments"]);
+const NUM_HEADING = /^(?<num>\d{1,2}(?:\.\d{1,2}){0,3}|[A-H](?:\.\d{1,2}){0,3}|[IVX]{1,5})(?:\.?\s+|(?<=\d)(?=[A-Z][a-z]))(?<title>[A-Z][A-Za-z0-9\-–—:,&/()'’?+. ]{1,90})$/;
+const UNNUM_HEADING = /^(abstract|introduction|related work|background|conclusions?|references|bibliography|acknowledge?ments?|limitations|discussion|appendix|appendices|broader impacts?|ethics statement|ethical considerations|supplementary materials?)\s*:?$/i;
+const SECTION_RULES = [
+  ["References", /\breferences\b|bibliograph/], ["Acknowledgments", /acknowledg/],
+  ["Appendix", /appendix|appendices|supplementa/], ["Abstract", /^abstract$/],
+  ["Introduction", /introduction|^overview$|^motivation$/],
+  ["Related Work", /related work|prior work|previous work|background|preliminar|literature/],
+  ["Discussion", /limitation|discussion|broader impact|societal|ethic|\brisks?\b|failure mode/],
+  ["Conclusion", /conclu|future work|summary|closing remarks/],
+  ["Results", /experiment|result|evaluat|benchmark|empirical|ablation|analys|comparison|performance|\bstud(y|ies)\b|findings|human eval|setup/],
+  ["Method", /method|approach|model|architecture|framework|algorithm|design|formulation|objective|training|pre-?training|fine-?tuning|\bour\b|proposed|system|implementation|retriev|quantiz|adapt|decod|attention|prompt/]
+];
+const mapHeading = t => { t = t.toLowerCase().trim(); for (const [l, r] of SECTION_RULES) if (r.test(t)) return l; return null; };
+const titleCase = t => t.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+const clean = s => s.normalize("NFKC").replace(/\(cid:\d+\)/g, " ").replace(/­/g, "").replace(/[ \t ]+/g, " ").trim();
+
+class Tracker {
+  constructor() { this.label = "Front"; this.top = "Front"; this.raw = "Front matter"; this.afterRefs = false; this.roman = false; }
+  update(num, title) {
+    let canon = mapHeading(title);
+    const isRoman = !!(num && /^[IVX]{1,5}$/.test(num));
+    this.roman ||= isRoman;
+    const lettered = !!(num && /^[A-Z]/.test(num) && !isRoman);
+    const sub = !!(num && num.includes(".")) || (lettered && this.roman && !this.afterRefs);
+    if (canon === "References") this.afterRefs = true;
+    if (this.afterRefs && canon !== "References" && canon !== "Acknowledgments") canon = "Appendix";
+    else if (lettered && !this.roman && canon == null) canon = "Appendix";
+    if (sub) {
+      if (["Appendix", "References", "Front"].includes(this.top)) canon = this.top !== "Front" ? this.top : (canon || "Method");
+      else if (canon !== "Discussion") canon = this.top;
+    } else {
+      if (canon == null) canon = ["Front", "Abstract", "Introduction", "Related Work", "Method"].includes(this.top) ? "Method" : this.top;
+      this.top = canon;
+    }
+    this.label = canon;
+    this.raw = num ? `${num} ${title}` : title;
+    return canon;
+  }
+}
+
+function detectHeading(l, body, requireStyle) {
+  const t = l.text;
+  if (!t || t.length > 100 || words(t) > 14) return null;
+  const styled = l.size >= body + 0.9;
+  const m = t.match(NUM_HEADING);
+  if (m && (styled || !requireStyle)) {
+    const title = m.groups.title.trim();
+    if ((title.match(/[A-Za-z]/g) || []).length < 3 || /[.,;]$/.test(title)) return null;
+    if (/^\d+$/.test(m.groups.num) && +m.groups.num > 20) return null;
+    if (!requireStyle && words(title) > 7) return null;
+    return [m.groups.num, title];
+  }
+  if (UNNUM_HEADING.test(t)) return [null, titleCase(t.replace(/:\s*$/, "").trim())];
+  return null;
+}
+
+async function extract(file, prog) {
+  prog("Starting the PDF reader", 0);
+  const pdfjsLib = await pdfLib();
+  const data = new Uint8Array(await file.arrayBuffer());
+  let doc;
+  try { doc = await pdfjsLib.getDocument({ data, isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise; }
+  catch (e) {
+    console.error("[copilot] PDF open failed", e);
+    const m = e?.message || String(e);
+    throw new Error(/password/i.test(m) ? "this PDF is password-protected" : /invalid pdf/i.test(m) ? "this file isn't a valid PDF" : "PDF reader error: " + m.slice(0, 120));
+  }
+  const pages = [], sizes = new Map();
+  let side = "";
+  for (let p = 1; p <= doc.numPages; p++) {
+    prog(`Reading page ${p} of ${doc.numPages}`, p / doc.numPages);
+    const page = await doc.getPage(p);
+    const H = page.getViewport({ scale: 1 }).height;
+    const tc = await page.getTextContent();
+    const lines = [];
+    let L = null;
+    for (const it of tc.items) {
+      if (typeof it.str !== "string") continue;
+      const [a, b, c, d, x, y] = it.transform;
+      if (Math.abs(b) > 0.01 || Math.abs(c) > 0.01) { side += it.str + " "; continue; }
+      const sz = Math.abs(d) || Math.abs(a) || 10;
+      if (!it.str.trim()) {
+        if (L && !L.t.endsWith(" ")) L.t += " ";
+        if (L && it.hasEOL) L.eol = true;
+        continue;
+      }
+      if (!L || L.eol || Math.abs(y - L.y) > Math.max(2.5, sz * 0.6) || x < L.x1 - sz * 2 || x > L.x1 + sz * 5) {
+        L = { t: "", y, x1: x, size: 0, page: p, top: y / H };
+        lines.push(L);
+      } else if (x - L.x1 > sz * 0.12 && !L.t.endsWith(" ") && !it.str.startsWith(" ")) L.t += " ";
+      L.t += it.str;
+      L.x1 = x + (it.width || 0);
+      L.size = Math.max(L.size, sz);
+      const k = Math.round(sz * 10) / 10;
+      sizes.set(k, (sizes.get(k) || 0) + it.str.length);
+      if (it.hasEOL) L.eol = true;
+    }
+    pages.push(lines.map(l => ({ text: clean(l.t), size: l.size, page: l.page, top: l.top })).filter(l => l.text));
+    page.cleanup();
+  }
+  await doc.destroy();
+  return { pages, sizes, side };
+}
+
+function structure(pages, body, repeated, requireStyle) {
+  const tr = new Tracker();
+  const secs = [{ section: "Front", raw: "Front matter", paras: [] }];
+  let nHead = 0;
+  for (const lines of pages) {
+    let buf = [], bp = 0;
+    const flush = () => { if (buf.length) { secs[secs.length - 1].paras.push([buf.join(" "), bp]); buf = []; } };
+    for (const l of lines) {
+      const t = l.text;
+      if (repeated.has(t.replace(/\d+/g, "#")) || /^\d{1,3}$/.test(t) || /^arXiv:\d{4}\.\d{4,5}/i.test(t)) continue;
+      if (tr.label === "Front") {
+        const m = t.match(/^abstract\s*[—–\-:.]\s*(.*)$/i);
+        if (m) {
+          flush();
+          tr.label = tr.top = "Abstract"; tr.raw = "Abstract";
+          secs.push({ section: "Abstract", raw: "Abstract", paras: [] });
+          if (m[1]) { buf.push(m[1]); bp = l.page; }
+          continue;
+        }
+      }
+      const h = detectHeading(l, body, requireStyle);
+      if (h) {
+        flush();
+        const label = tr.update(h[0], h[1]);
+        secs.push({ section: label, raw: tr.raw, paras: [] });
+        if (!["Abstract", "References", "Acknowledgments"].includes(label)) nHead++;
+        continue;
+      }
+      const letters = (t.match(/[A-Za-z]/g) || []).length;
+      if (t.length > 3 && letters / t.length < 0.25) continue;
+      if (buf.length && /-$/.test(buf[buf.length - 1]) && /^[a-z]/.test(t)) buf[buf.length - 1] = buf[buf.length - 1].slice(0, -1) + t;
+      else { if (!buf.length) bp = l.page; buf.push(t); }
+    }
+    flush();
+  }
+  const S = secs.filter(s => s.paras.length);
+  const per = {};
+  for (const s of S) per[s.section] = (per[s.section] || 0) + s.paras.reduce((a, [t]) => a + words(t), 0);
+  const total = Object.values(per).reduce((a, b) => a + b, 0) || 1;
+  const indexed = Object.entries(per).filter(([k]) => !NOT_INDEXED.has(k)).reduce((a, [, v]) => a + v, 0);
+  return { S, per, nHead, ok: nHead >= 3 && indexed / total > 0.4, total };
+}
+
+function paperInfo(file, pages, side) {
+  const first = pages[0] || [];
+  const p1 = first.map(l => l.text).join(" ");
+  const arxiv = ((side + " " + p1).match(/arXiv:\s*(\d{4}\.\d{4,5})/i) || file.name.match(/(\d{4}\.\d{4,5})/) || [])[1] || null;
+  const cands = first.filter(l => l.top > 0.5 && (l.text.match(/[A-Za-z]/g) || []).length >= 4 && !/arxiv|preprint|under review|proceedings|conference/i.test(l.text));
+  let title = "";
+  if (cands.length) {
+    const max = Math.max(...cands.map(l => l.size));
+    const i0 = first.indexOf(cands.find(l => l.size >= max - 0.3));
+    const parts = [];
+    for (let i = i0; i < first.length && parts.length < 3 && first[i].size >= max - 0.6; i++) parts.push(first[i].text);
+    title = parts.join(" ").replace(/\s+/g, " ").replace(/[∗*†‡]+$/, "").trim();
+  }
+  if (!title || title.length > 220) title = file.name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ");
+  const year = arxiv ? "20" + arxiv.slice(0, 2) : ((p1.match(/\b(19[89]\d|20[0-4]\d)\b/) || [])[1] || "");
+  let short = "";
+  const colon = title.match(/^([^:]{2,32}):\s/);
+  if (colon && words(colon[1]) <= 4) short = colon[1].trim();
+  else {
+    const acr = title.match(/\(([A-Z][A-Za-z0-9\-]{1,15})\)/);
+    short = acr ? acr[1] : title.replace(/[^\w\s\-]/g, "").split(/\s+/).slice(0, 3).join(" ");
+  }
+  return { arxiv, title, year, short: short || "Paper" };
+}
+
+function chunkSections(pid, secs) {
+  const out = [];
+  secs.forEach((sec, si) => {
+    if (NOT_INDEXED.has(sec.section)) return;
+    const sents = [];
+    for (const [text, page] of sec.paras) for (const s of splitSentences(text)) {
+      const w = s.split(/\s+/);
+      for (let i = 0; i < w.length; i += 200) sents.push([w.slice(i, i + 200).join(" "), page]);
+    }
+    let cur = [], cw = 0;
+    const pieces = [];
+    for (const [s, p] of sents) {
+      const n = words(s);
+      if (cur.length && cw + n > 200) {
+        pieces.push(cur);
+        const carry = []; let c = 0;
+        for (let j = cur.length - 1; j >= 0 && c < 40; j--) { carry.unshift(cur[j]); c += words(cur[j][0]); }
+        [cur, cw] = c < 120 ? [carry, c] : [[], 0];
+      }
+      cur.push([s, p]); cw += n;
+    }
+    if (cur.length) {
+      let nw = cw;
+      if (pieces.length) {
+        const prev = new Set(pieces[pieces.length - 1].map(x => x[0]));
+        const fresh = cur.filter(x => !prev.has(x[0]));
+        nw = fresh.reduce((a, x) => a + words(x[0]), 0);
+        if (nw < 40) { pieces[pieces.length - 1].push(...fresh); nw = 0; }
+      }
+      if (nw > 0) pieces.push(cur);
+    }
+    for (const pc of pieces) {
+      const text = pc.map(x => x[0]).join(" "), pg = pc.map(x => x[1]);
+      out.push({ cid: `${pid}_c${String(out.length).padStart(3, "0")}`, section: sec.section, raw: sec.raw, p0: Math.min(...pg), p1: Math.max(...pg), text });
+    }
+  });
+  return out;
+}
+
+async function ingest(file, prog) {
+  const { pages, sizes, side } = await extract(file, prog);
+  prog("Finding sections", 1);
+  const body = [...sizes].sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
+  const n = pages.length, seen = new Map();
+  for (const lines of pages) for (const t of new Set(lines.filter(l => l.text.length < 120).map(l => l.text.replace(/\d+/g, "#")))) seen.set(t, (seen.get(t) || 0) + 1);
+  const repeated = new Set([...seen].filter(([, c]) => n >= 4 && c >= Math.max(3, 0.3 * n)).map(([t]) => t));
+  let r = structure(pages, body, repeated, true), mode = "headings";
+  if (!r.ok) {
+    const r2 = structure(pages, body, repeated, false);
+    if (r2.ok) { r = r2; mode = "text headings"; }
+    else { mode = "no headings"; for (const s of r.S) if (s.section === "Front") { s.section = "Body"; s.raw = "Body text"; } }
+  }
+  if (r.total < 150) throw new Error("Almost no text found. This PDF may be scanned images; upload one with selectable text.");
+  if (!r.S.some(s => s.section === "Abstract")) {
+    const f = r.S.find(s => s.section === "Front");
+    if (f && f.paras.reduce((a, [t]) => a + words(t), 0) >= 60) { f.section = "Abstract"; f.raw = "Front matter and abstract"; }
+  }
+  const info = paperInfo(file, pages, side);
+  let pid = info.arxiv || info.short.replace(/[^\w\-]+/g, "-").replace(/^-|-$/g, "") || "Paper";
+  if (lib.some(P => P.pid === pid) && !info.arxiv) { let k = 2; while (lib.some(P => P.pid === `${pid}-${k}`)) k++; pid = `${pid}-${k}`; }
+  const chunks = chunkSections(pid, r.S);
+  if (!chunks.length) throw new Error("No readable passages found in this PDF.");
+  return { pid, ...info, pages: n, mode, file: file.name, added: Date.now(), chunks };
+}
+
+/* ---------------- library store (this device only) ---------------- */
+const DB = (() => {
+  let dbp = null;
+  const open = () => dbp ??= new Promise((res, rej) => {
+    setTimeout(() => rej(new Error("storage timed out")), 4000);
+    const r = indexedDB.open("research-copilot", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("papers", { keyPath: "pid" });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  const run = async (mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      setTimeout(() => rej(new Error("storage timed out")), 4000);
+      const t = db.transaction("papers", mode), req = fn(t.objectStore("papers"));
+      t.oncomplete = () => res(req.result);
+      t.onerror = () => rej(t.error);
+    });
+  };
+  return {
+    all: () => run("readonly", s => s.getAll()),
+    put: P => run("readwrite", s => s.put(P)),
+    del: id => run("readwrite", s => s.delete(id))
+  };
+})();
+
+/* ---------------- index + retrieval (bm25.py, retriever.py) ---------------- */
+let lib = [], ALL = [], BM = null, STEMS = [], LIBSTEMS = new Set(), ALIASES = [];
+class BM25 {
+  constructor(docs, k1 = 1.5, b = 0.75) {
+    this.k1 = k1; this.b = b;
+    const T = docs.map(toks);
+    this.N = T.length;
+    this.len = T.map(t => t.length);
+    this.avg = this.len.reduce((a, c) => a + c, 0) / Math.max(1, this.N);
+    this.post = new Map();
+    T.forEach((t, i) => {
+      const tf = new Map();
+      for (const w of t) tf.set(w, (tf.get(w) || 0) + 1);
+      for (const [w, f] of tf) { let l = this.post.get(w); if (!l) this.post.set(w, l = []); l.push([i, f]); }
+    });
+    this.idf = new Map([...this.post].map(([w, l]) => [w, Math.log(1 + (this.N - l.length + 0.5) / (l.length + 0.5))]));
+  }
+  idfOf(w) { return this.idf.get(w) ?? Math.log(1 + (this.N + 0.5) / 0.5); }
+  scores(q) {
+    const s = new Float64Array(this.N);
+    for (const w of new Set(toks(q))) {
+      const l = this.post.get(w);
+      if (!l) continue;
+      const idf = this.idf.get(w);
+      for (const [i, f] of l) s[i] += idf * f * (this.k1 + 1) / (f + this.k1 * (1 - this.b + this.b * this.len[i] / this.avg));
+    }
+    return s;
+  }
+}
+const indexText = (P, c) => `${P.short}: ${P.title} | ${c.section} - ${c.raw}\n${c.text}`;
+function rebuild() {
+  ALL = [];
+  for (const P of lib) for (const c of P.chunks) ALL.push({ P, c });
+  BM = new BM25(ALL.map(({ P, c }) => indexText(P, c)));
+  STEMS = ALL.map(({ P, c }) => new Set(toks(indexText(P, c)).map(stem)));
+  LIBSTEMS = new Set(STEMS.flatMap(s => [...s]));
+  ALIASES = lib.flatMap(P => [...new Set([P.short, P.arxiv].filter(a => a && a.length >= 2))].map(a => [a, P.pid])).sort((a, b) => b[0].length - a[0].length);
+}
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function detectPapers(q) {
+  const found = [], taken = [];
+  for (const [alias, pid] of ALIASES) {
+    const acr = alias.length <= 6 && /[A-Z]/.test(alias);
+    const re = new RegExp(`(?<![\\w-])${reEsc(alias)}(?![\\w-])`, "gi");
+    for (const m of q.matchAll(re)) {
+      if (acr && !/[A-Z]/.test(m[0])) continue;
+      if (taken.some(([s, e]) => m.index >= s && m.index < e)) continue;
+      taken.push([m.index, m.index + m[0].length]);
+      if (!found.includes(pid)) found.push(pid);
+    }
+  }
+  return found;
+}
+const SECTION_INTENTS = [
+  [/\bbaselines?\b|outperform|state[- ]of[- ]the[- ]art|accuracy|\bscores?\b|\bresults?\b|benchmark|\bf1\b|bleu|rouge|perplexity|how (well|much|many)|speed-?up|faster/, ["Results", "Abstract"]],
+  [/limitation|drawback|weakness|shortcoming|\bfail|future work|downside|caveat|\brisks?\b/, ["Discussion", "Conclusion"]],
+  [/\bmethod|architecture|algorithm|objective|loss function|mechanism|parameteri[sz]|formulat/, ["Method", "Abstract"]],
+  [/main contribution|summar|\btl;?dr\b|overview|key idea|in short/, ["Abstract", "Introduction", "Conclusion"]]
+];
+function sectionIntent(q) {
+  q = q.toLowerCase();
+  const out = [];
+  for (const [re, labels] of SECTION_INTENTS) if (re.test(q)) for (const l of labels) if (!out.includes(l)) out.push(l);
+  return out;
+}
+function coverage(qt, set) {
+  let tot = 0, hit = 0;
+  for (const w of qt) { const idf = BM.idfOf(w); tot += idf; if (set.has(stem(w))) hit += idf; }
+  return tot ? hit / tot : 0;
+}
+function search(q, k, task) {
+  const papers = detectPapers(q), secs = sectionIntent(q), bm = BM.scores(q);
+  let cand = ALL.map((_, i) => i);
+  if (papers.length) cand = cand.filter(i => papers.includes(ALL[i].P.pid));
+  const sc = i => bm[i] * (secs.includes(ALL[i].c.section) ? 1.25 : 1);
+  const order = cand.sort((a, b) => sc(b) - sc(a));
+  const picked = [];
+  if (papers.length > 1) {
+    const qs = new Map(papers.map(p => [p, order.filter(i => ALL[i].P.pid === p)]));
+    while (picked.length < k && [...qs.values()].some(v => v.length))
+      for (const p of papers) { const v = qs.get(p); if (v.length && picked.length < k) picked.push(v.shift()); }
+  } else {
+    const cap = task === "rw" && lib.length > 1 ? 3 : Infinity, cnt = {};
+    for (const i of order) {
+      const p = ALL[i].P.pid;
+      if ((cnt[p] || 0) >= cap) continue;
+      cnt[p] = (cnt[p] || 0) + 1;
+      picked.push(i);
+      if (picked.length >= k) break;
+    }
+  }
+  const qt = [...new Set(toks(q))];
+  const hits = picked.map((i, r) => ({ r, P: ALL[i].P, c: ALL[i].c, bm: bm[i], cov: coverage(qt, STEMS[i]) }));
+  const best = Math.max(0, ...hits.map(h => h.cov));
+  const conf = qt.length ? 0.5 * coverage(qt, LIBSTEMS) + 0.5 * best : 0;
+  return { hits, papers, secs, conf };
+}
+
+/* ---------------- citations (citations.py, verifier.py) ---------------- */
+const BRACKET = /\[([^\[\]]{1,300})\]/g;
+const SECTIONS = ["Abstract", "Introduction", "Related Work", "Method", "Results", "Discussion", "Conclusion", "Appendix", "Body"];
+const SYN = Object.fromEntries(SECTIONS.map(s => [s.toLowerCase(), s]));
+Object.assign(SYN, { methods: "Method", methodology: "Method", approach: "Method", model: "Method", experiments: "Results", experiment: "Results", evaluation: "Results", result: "Results", "related works": "Related Work", background: "Related Work", conclusions: "Conclusion", limitations: "Discussion", limitation: "Discussion", intro: "Introduction", appendices: "Appendix" });
+const normSec = s => { s = s.trim().replace(/\.$/, "").toLowerCase(); return SYN[s] || titleCase(s); };
+function normId(s) {
+  s = s.trim().replace(/^arxiv:\s*/i, "").replace(/v\d+$/, "");
+  const lo = s.toLowerCase();
+  const P = lib.find(P => P.pid.toLowerCase() === lo || (P.arxiv && P.arxiv === s) || P.short.toLowerCase() === lo);
+  return P ? P.pid : s;
+}
+function items(body) {
+  const out = [];
+  for (const part of body.split(";")) {
+    const m = part.match(/^\s*([^,]{1,80}?)\s*,\s*([A-Za-z][A-Za-z .\-]{1,40}?)\s*$/);
+    if (m) out.push([normId(m[1]), normSec(m[2])]);
+  }
+  return out;
+}
+const citeLike = body => /\d{4}\.\d{4,5}|excerpt|^\s*\d{1,2}\s*$/i.test(body) || lib.some(P => body.includes(P.pid));
+const cites = t => [...t.matchAll(BRACKET)].flatMap(m => items(m[1]));
+const strip = t => t.replace(BRACKET, (m, b) => (items(b).length || citeLike(b)) ? "" : m).replace(/\s+([.,;:])/g, "$1").trim();
+const normPlace = t => t.replace(/([.!?])\s*((?:\[[^\[\]]+,[^\[\]]+\]\s*)+)/g, (m, p, c) => ` ${c.trim()}${p} `).trim();
+function attribute(sentence, hits) {
+  const cw = content(strip(sentence));
+  if (cw.size < 4) return null;
+  let best = null, br = 0;
+  for (const h of hits) {
+    const cs = content(h.c.text);
+    const r = [...cw].filter(w => cs.has(w)).length / cw.size;
+    if (r > br) { br = r; best = [h.P.pid, h.c.section]; }
+  }
+  return br >= 0.6 ? best : null;
+}
+function enforce(ans, hits) {
+  ans = ans.replace(/\*\*|__/g, "").replace(/^\s*[-*•]\s+/gm, "").trim();
+  if (isRefusal(ans)) return { text: FALLBACK, reason: "model_refusal" };
+  const allowed = new Set(hits.map(h => h.P.pid + "|" + h.c.section));
+  const kept = [];
+  let repaired = 0;
+  for (const s of splitSentences(normPlace(ans))) {
+    const cleaned = s.replace(BRACKET, (m, body) => {
+      const its = items(body);
+      if (!its.length && !citeLike(body)) return m;
+      const good = its.filter(([p, sec]) => allowed.has(p + "|" + sec));
+      return good.length ? `[${good.map(([p, sec]) => `${p}, ${sec}`).join("; ")}]` : "";
+    }).replace(/\s+([.,;:])/g, "$1").trim();
+    if (cites(cleaned).length) kept.push(cleaned);
+    else if (words(strip(cleaned)) >= 3) {
+      const tag = attribute(cleaned, hits);
+      if (tag) {
+        const end = /[.!?]$/.test(cleaned) ? cleaned.slice(-1) : ".";
+        kept.push(`${cleaned.replace(/[.!?]+$/, "").trim()} [${tag[0]}, ${tag[1]}]${end}`);
+        repaired++;
+      }
+    }
+  }
+  if (!kept.length) return { text: FALLBACK, reason: "no_valid_citations" };
+  return { text: kept.join(" "), reason: repaired ? "repaired" : null, repaired };
+}
+function verify(text, hits) {
+  return splitSentences(normPlace(text)).filter(s => words(strip(s)) >= 3).map(s => {
+    const cited = cites(s), claim = strip(s), cw = content(claim), cn = nums(claim);
+    const per = hits.map(h => {
+      const cs = content(h.c.text), hn = nums(h.c.text);
+      const lex = cw.size ? [...cw].filter(w => cs.has(w)).length / cw.size : 0;
+      const numsOk = [...cn].every(n => hn.has(n));
+      return { lex, numsOk, ok: lex >= 0.6 && numsOk };
+    });
+    const ci = hits.map((_, i) => i).filter(i => cited.some(([p, sec]) => hits[i].P.pid === p && hits[i].c.section === sec));
+    const ok = ci.some(i => per[i].ok);
+    const cp = new Set(ci.map(i => hits[i].P.pid));
+    const other = hits.some((h, i) => per[i].ok && !cp.has(h.P.pid));
+    return { claim, cited, ok, lex: Math.max(0, ...ci.map(i => per[i].lex)), numsOk: ci.some(i => per[i].numsOk), conflation: ci.length > 0 && !ok && other };
+  });
+}
+/* ---------------- PDF reader: loaded on demand, robust to page loaders ---------------- */
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+const loadScript = src => new Promise((res, rej) => {
+  const s = document.createElement("script");
+  s.src = src;
+  s.onload = res;
+  s.onerror = () => rej(new Error("couldn't load the PDF reader; check your connection and try again"));
+  document.head.append(s);
+});
+let pdfP = null;
+function pdfLib() {
+  return pdfP ??= (async () => {
+    const amd = window.define;
+    let hid = false;
+    try { if (typeof amd === "function") { window.define = undefined; hid = true; } } catch {}
+    try {
+      await loadScript(PDFJS + "pdf.min.js");
+      const lib = window.pdfjsLib || window["pdfjs-dist/build/pdf"];
+      if (!lib?.getDocument) throw new Error("the PDF reader loaded but didn't start");
+      lib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
+      try { await loadScript(PDFJS + "pdf.worker.min.js"); } catch {}
+      return lib;
+    } finally { if (hid) window.define = amd; }
+  })().catch(e => { pdfP = null; throw e; });
+}
+
+/* ---------------- 3D paper galaxy ---------------- */
+const G = (() => {
+  const noop = { setLibrary() {}, highlight() {}, thinking() {}, focus() {} };
+  if (!window.THREE) return noop;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: $("#bg"), antialias: true, alpha: true }); } catch { return noop; }
+  const pr = Math.min(2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(pr);
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, 0.1, 400), world = new THREE.Group();
+  scene.add(world);
+  cam.position.set(0, 3, 30);
+  const VS = `attribute float aSize; attribute float aAlpha; attribute vec3 aColor; varying vec3 vC; varying float vA; uniform float uPR;
+    void main(){ vC=aColor; vA=aAlpha; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=aSize*uPR*(60.0/-mv.z); }`;
+  const FS = `varying vec3 vC; varying float vA; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d); gl_FragColor=vec4(vC,a*a*vA); }`;
+  const cloud = n => {
+    const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n), A = new Float32Array(n);
+    g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    g.setAttribute("aColor", new THREE.BufferAttribute(C, 3));
+    g.setAttribute("aSize", new THREE.BufferAttribute(S, 1));
+    g.setAttribute("aAlpha", new THREE.BufferAttribute(A, 1));
+    const m = new THREE.ShaderMaterial({ uniforms: { uPR: { value: pr } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    return { g, P, C, S, A, pts: new THREE.Points(g, m) };
+  };
+  const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+  const SKY = [0.56, 0.83, 1], PINK = [1, 0.36, 0.54], WHITE = [1, 1, 1];
+
+  const r0 = rng(11), ND = 2200, dust = cloud(ND);
+  for (let i = 0; i < ND; i++) {
+    const r = 12 + r0() * 60, th = r0() * Math.PI * 2, ph = Math.acos(2 * r0() - 1);
+    dust.P.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * 0.55, r * Math.sin(ph) * Math.sin(th)], i * 3);
+    dust.C.set(r0() < 0.12 ? PINK : r0() < 0.5 ? WHITE : SKY, i * 3);
+    dust.S[i] = 0.8 + r0() * 2.2;
+    dust.A[i] = 0.12 + r0() * 0.4;
+  }
+  scene.add(dust.pts);
+  const core = cloud(3);
+  core.C.set([...PINK, ...WHITE, ...SKY]);
+  core.S.set([30, 10, 60]);
+  core.A.set([0.5, 0.95, 0.1]);
+  world.add(core.pts);
+
+  let pc = null, base = null, tgt = null, form = null, beams = null, beamT = 0, think = false, idxOf = new Map(), anchors = [];
+  const posOf = new Map(), labelsEl = $("#labels");
+  function setBeams(points) {
+    if (beams) { world.remove(beams); beams.geometry.dispose(); beams = null; }
+    if (!points.length) return;
+    const arr = new Float32Array(points.length * 6);
+    points.forEach((p, i) => arr.set([0, 0, 0, p[0], p[1], p[2]], i * 6));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+    beams = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff5c8a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    world.add(beams);
+    beamT = performance.now();
+  }
+  let lastPapers = [];
+  function setLibrary(papers) {
+    lastPapers = papers;
+    const HALO = 110, n = papers.reduce((a, P) => a + P.chunks.length + HALO, 0);
+    if (pc) { world.remove(pc.pts); pc.g.dispose(); pc = null; }
+    labelsEl.innerHTML = "";
+    anchors = [];
+    idxOf = new Map();
+    setBeams([]);
+    if (!n) return;
+    pc = cloud(n);
+    const from = new Float32Array(n * 3);
+    tgt = new Float32Array(n * 3);
+    let k = 0;
+    const N = papers.length;
+    papers.forEach((P, pi) => {
+      const rr = rng(hash(P.pid)), ang = (pi / N) * Math.PI * 2, R = ringR();
+      const c = [Math.cos(ang) * R, N > 1 ? (pi % 2 ? 1.6 : -1.6) : -0.6, Math.sin(ang) * R];
+      const tilt = rr() * 0.9 - 0.45, arm = rr() * Math.PI * 2, ct = Math.cos(tilt), st = Math.sin(tilt), m = P.chunks.length;
+      P.chunks.forEach((ch, j) => {
+        const t = m > 1 ? j / (m - 1) : 0, a = arm + t * Math.PI * 3.2 + (j % 2) * Math.PI, rad = 0.5 + 4.4 * Math.sqrt(t);
+        const x = Math.cos(a) * rad + (rr() - 0.5) * 0.5, z = Math.sin(a) * rad + (rr() - 0.5) * 0.5, y = (rr() - 0.5) * 0.5;
+        const p = [c[0] + x, c[1] + y * ct - z * st, c[2] + y * st + z * ct];
+        tgt.set(p, k * 3);
+        from.set(posOf.get(ch.cid) || [c[0] + (rr() - 0.5) * 50, c[1] + (rr() - 0.5) * 30, c[2] + (rr() - 0.5) * 50], k * 3);
+        posOf.set(ch.cid, p);
+        const w = 1 - t;
+        pc.C.set([SKY[0] + (1 - SKY[0]) * w * 0.6, SKY[1] + (1 - SKY[1]) * w * 0.6, 1], k * 3);
+        pc.S[k] = 5 + w * 3;
+        pc.A[k] = 0.95;
+        idxOf.set(ch.cid, k++);
+      });
+      for (let h = 0; h < HALO; h++) {
+        const g = () => (rr() + rr() + rr() - 1.5) * 1.6, p = [c[0] + g() * 2.6, c[1] + g() * 0.9, c[2] + g() * 2.6], key = "h" + P.pid + h;
+        tgt.set(p, k * 3);
+        from.set(posOf.get(key) || [p[0] * 3, p[1] * 3, p[2] * 3], k * 3);
+        posOf.set(key, p);
+        pc.C.set(rr() < 0.2 ? PINK : SKY, k * 3);
+        pc.S[k] = 1.2 + rr() * 2;
+        pc.A[k++] = 0.16 + rr() * 0.25;
+      }
+      const el = document.createElement("div");
+      el.textContent = P.short;
+      labelsEl.append(el);
+      anchors.push({ el, v: new THREE.Vector3(c[0], c[1] + 4.8, c[2]) });
+    });
+    pc.P.set(from);
+    base = { C: pc.C.slice(), S: pc.S.slice(), A: pc.A.slice() };
+    form = { from, t0: reduced ? -1e9 : performance.now(), done: false };
+    world.add(pc.pts);
+  }
+  function highlight(hits) {
+    if (!pc) return;
+    pc.C.set(base.C); pc.S.set(base.S); pc.A.set(base.A);
+    const pts = [], on = new Set();
+    for (const h of hits || []) {
+      const i = idxOf.get(h.c.cid);
+      if (i == null) continue;
+      on.add(i);
+      pc.C.set(PINK, i * 3);
+      pc.S[i] = 16 - h.r;
+      pc.A[i] = 1;
+      pts.push([tgt[i * 3], tgt[i * 3 + 1], tgt[i * 3 + 2]]);
+    }
+    if (on.size) for (let i = 0; i < pc.A.length; i++) if (!on.has(i)) pc.A[i] = base.A[i] * 0.5;
+    pc.g.attributes.aColor.needsUpdate = pc.g.attributes.aSize.needsUpdate = pc.g.attributes.aAlpha.needsUpdate = true;
+    setBeams(pts);
+  }
+  function focus(cids) {
+    if (!pc) return;
+    for (const cid of cids) {
+      const i = idxOf.get(cid);
+      if (i == null) continue;
+      pc.C.set(WHITE, i * 3);
+      pc.S[i] = 26;
+      setTimeout(() => { if (!pc) return; pc.C.set(PINK, i * 3); pc.S[i] = 15; pc.g.attributes.aColor.needsUpdate = pc.g.attributes.aSize.needsUpdate = true; }, 900);
+    }
+    pc.g.attributes.aColor.needsUpdate = pc.g.attributes.aSize.needsUpdate = true;
+  }
+  let mx = 0, my = 0, W = 1, H = 1, last = performance.now();
+  addEventListener("pointermove", e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
+  const ringR = () => Math.max(8, Math.min(22, cam.position.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 0.72));
+  let rT = 0;
+  const resize = () => {
+    W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < 700 ? 72 : 55; cam.updateProjectionMatrix();
+    clearTimeout(rT); rT = setTimeout(() => { if (lastPapers.length) setLibrary(lastPapers); }, 300);
+  };
+  addEventListener("resize", resize);
+  resize();
+  const v = new THREE.Vector3();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    const dt = Math.min(50, now - last);
+    last = now;
+    if (!reduced) { world.rotation.y += dt * 0.00009; dust.pts.rotation.y -= dt * 0.00002; }
+    cam.position.x += (mx * 7 - cam.position.x) * 0.04;
+    cam.position.y += (3 - my * 5 - cam.position.y) * 0.04;
+    cam.lookAt(0, 0, 0);
+    const pulse = Math.sin(now * (think ? 0.012 : 0.0025));
+    core.S[0] = 30 + pulse * (think ? 14 : 5);
+    core.S[2] = 60 + pulse * 12;
+    core.g.attributes.aSize.needsUpdate = true;
+    if (pc && form && !form.done) {
+      const k = Math.min(1, (now - form.t0) / 1800), e = 1 - Math.pow(1 - k, 3);
+      for (let i = 0; i < tgt.length; i++) pc.P[i] = form.from[i] + (tgt[i] - form.from[i]) * e;
+      pc.g.attributes.position.needsUpdate = true;
+      if (k >= 1) form.done = true;
+    }
+    if (beams) beams.material.opacity = Math.min(0.6, (now - beamT) / 900) * (0.75 + 0.25 * Math.sin(now * 0.004));
+    world.updateMatrixWorld();
+    for (const a of anchors) {
+      v.copy(a.v).applyMatrix4(world.matrixWorld).project(cam);
+      a.el.style.opacity = v.z < 1 ? 1 : 0;
+      a.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * W}px,${(-v.y * 0.5 + 0.5) * H}px) translate(-50%,-100%)`;
+    }
+    renderer.render(scene, cam);
+  }
+  requestAnimationFrame(frame);
+  return { setLibrary, highlight, thinking: b => { think = b; }, focus };
+})();
+
+/* ---------------- cursor ---------------- */
+if (matchMedia("(pointer: fine)").matches && !reduced) {
+  const dot = $("#cdot"), ring = $("#cring");
+  document.documentElement.classList.add("cc");
+  let x = -100, y = -100, rx = -100, ry = -100;
+  addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    x = e.clientX; y = e.clientY;
+    dot.style.transform = `translate(${x}px,${y}px)`;
+    dot.style.opacity = ring.style.opacity = 1;
+    const t = e.target.closest?.("button,a,.cite,.drop,textarea,input");
+    const txt = !!t && t.matches("textarea,input");
+    ring.classList.toggle("text", txt);
+    ring.classList.toggle("hover", !!t && !txt);
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => { dot.style.opacity = ring.style.opacity = 0; });
+  addEventListener("pointerdown", e => {
+    ring.classList.add("down");
+    const r = document.createElement("i");
+    r.className = "ripple";
+    r.style.left = e.clientX + "px";
+    r.style.top = e.clientY + "px";
+    document.body.append(r);
+    setTimeout(() => r.remove(), 650);
+  });
+  addEventListener("pointerup", () => ring.classList.remove("down"));
+  (function loop() { rx += (x - rx) * 0.2; ry += (y - ry) * 0.2; ring.style.transform = `translate(${rx}px,${ry}px)`; requestAnimationFrame(loop); })();
+}
+
+/* ---------------- papers ---------------- */
+const byId = pid => lib.find(P => P.pid === pid);
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const mode = () => $("#mode").getAttribute("aria-pressed") === "true" ? "rw" : "qa";
+const pending = [];
+let pendN = 0, busy = false, ctrl = null, sampler;
+function renderPapers(libChanged) {
+  const has = lib.length > 0;
+  $("#drop").hidden = has;
+  const box = $("#papers");
+  box.hidden = !has && !pending.length;
+  box.innerHTML = lib.map(P => `<span class="pchip" data-pid="${esc(P.pid)}"><button type="button" class="pname" title="${esc(P.title)} · ${plural(P.chunks.length, "passage")} · double-click to rename">${esc(P.short)}</button><button type="button" class="px" aria-label="Remove ${esc(P.short)}">×</button></span>`).join("")
+    + pending.map(p => p.err
+      ? `<span class="pchip err" data-pend="${p.id}">${esc(p.name)}: ${esc(p.err)}<button type="button" class="px" aria-label="Dismiss">×</button></span>`
+      : `<span class="pchip busy" data-pend="${p.id}"><i class="spin"></i><span>${esc(p.name)} · ${esc(p.msg)}</span></span>`).join("")
+    + (has || pending.length ? `<button type="button" class="add" data-upload>+ Add PDF</button>` : "");
+  $("#q").placeholder = has ? (mode() === "rw" ? "Topic for a related-work paragraph…" : "Ask anything about your papers…") : "Add a paper first";
+  $("#go").disabled = !has && !busy;
+  renderSugg();
+  if (libChanged) G.setLibrary(lib);
+}
+function renderSugg() {
+  if (!lib.length) { $("#sugg").innerHTML = ""; return; }
+  const a = lib[0].short, b = lib[1]?.short;
+  const ex = mode() === "rw"
+    ? [b ? `${a} and ${b}` : `${a} and related approaches`]
+    : [`What problem does ${a} solve?`, b ? `How does ${a} differ from ${b}?` : `What are the limitations of ${a}?`];
+  $("#sugg").innerHTML = ex.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+}
+async function addFiles(files) {
+  const items = files.map(f => ({ f, id: ++pendN, name: f.name.replace(/\.pdf$/i, "").slice(0, 40), msg: "waiting" }));
+  pending.push(...items);
+  renderPapers(false);
+  for (const it of items) {
+    if (!/\.pdf$/i.test(it.f.name) && it.f.type !== "application/pdf") { it.err = "not a PDF"; renderPapers(false); continue; }
+    try {
+      const P = await ingest(it.f, t => {
+        it.msg = t.replace(/^Reading page/, "page");
+        const el = document.querySelector(`[data-pend="${it.id}"] span`);
+        if (el) el.textContent = `${it.name} · ${it.msg}`;
+      });
+      if (lib.some(x => x.pid === P.pid)) { it.err = "already added"; renderPapers(false); continue; }
+      pending.splice(pending.indexOf(it), 1);
+      lib.push(P);
+      try { await DB.put(P); } catch {}
+      rebuild();
+      renderPapers(true);
+    } catch (e) {
+      it.err = e?.message || "couldn't read this PDF";
+      renderPapers(false);
+    }
+  }
+}
+const fileIn = $("#file");
+fileIn.addEventListener("change", () => { const fs = [...fileIn.files]; fileIn.value = ""; if (fs.length) addFiles(fs); });
+document.addEventListener("click", e => { if (e.target.closest("[data-upload]")) fileIn.click(); });
+document.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); document.body.classList.add("over"); } });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("over"); });
+document.addEventListener("drop", e => {
+  document.body.classList.remove("over");
+  const fs = [...(e.dataTransfer?.files || [])];
+  if (fs.length) { e.preventDefault(); addFiles(fs); }
+});
+document.addEventListener("paste", e => {
+  const fs = [...(e.clipboardData?.files || [])];
+  if (fs.length) { e.preventDefault(); addFiles(fs); }
+});
+$("#papers").addEventListener("click", async e => {
+  const x = e.target.closest(".px");
+  if (x) {
+    const chip = x.closest(".pchip");
+    if (chip.dataset.pend) { pending.splice(pending.findIndex(p => String(p.id) === chip.dataset.pend), 1); renderPapers(false); return; }
+    const pid = chip.dataset.pid;
+    lib = lib.filter(P => P.pid !== pid);
+    try { await DB.del(pid); } catch {}
+    rebuild();
+    renderPapers(true);
+    return;
+  }
+});
+$("#papers").addEventListener("dblclick", e => {
+  const nm = e.target.closest(".pname");
+  if (!nm) return;
+  const P = byId(nm.closest(".pchip").dataset.pid), inp = document.createElement("input");
+  inp.value = P.short;
+  inp.setAttribute("aria-label", "Short name for " + P.title);
+  nm.replaceWith(inp);
+  inp.focus();
+  inp.select();
+  let fin = false;
+  const done = async ok => {
+    if (fin) return;
+    fin = true;
+    const v = inp.value.trim().slice(0, 40);
+    if (ok && v && v !== P.short) { P.short = v; try { await DB.put(P); } catch {} rebuild(); renderPapers(true); }
+    else renderPapers(false);
+  };
+  inp.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); done(true); } else if (ev.key === "Escape") done(false); });
+  inp.addEventListener("blur", () => done(true));
+});
+
+/* ---------------- asking ---------------- */
+const chip = ([pid, sec]) => { const P = byId(pid); return `<button type="button" class="cite" data-k="${esc(pid + "|" + sec)}" title="[${esc(pid)}, ${esc(sec)}]">${esc(P ? P.short : pid)} · ${esc(sec)}</button>`; };
+function rich(text) {
+  let out = "", last = 0;
+  for (const m of text.matchAll(BRACKET)) {
+    out += esc(text.slice(last, m.index));
+    const its = items(m[1]);
+    out += its.length ? its.map(chip).join("") : esc(m[0]);
+    last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+async function getSampler() {
+  if (sampler) return sampler;
+  try { sampler = (await window.claude?.use?.("sample")) || null; } catch { sampler = null; }
+  return sampler;
+}
+function setBusy(b) {
+  busy = b;
+  const g = $("#go");
+  g.classList.toggle("stop", b);
+  g.querySelector("span").textContent = b ? "Stop" : "Ask";
+  g.setAttribute("aria-label", b ? "Stop" : "Ask");
+  g.disabled = !b && !lib.length;
+  G.thinking(b);
+}
+const pipe = (node, s, state, title) => { const li = node.querySelector(`.pipe [data-s="${s}"]`); li.className = state; if (title) li.title = title; };
+function refuse(node, text, why) {
+  const at = node.querySelector(".atext");
+  at.className = "atext refused";
+  at.textContent = text;
+  node.querySelector(".anote").textContent = why;
+}
+function renderSources(node, hits) {
+  node.querySelector(".ev").innerHTML = hits.map(h => `<li class="evi" data-k="${esc(h.P.pid + "|" + h.c.section)}" data-c="${esc(h.c.cid)}"><div class="eh"><b>${h.r + 1}</b><code>${esc(h.P.short)} · ${esc(h.c.section)}</code><span>${esc(h.c.raw)} · p. ${h.c.p0}${h.c.p1 > h.c.p0 ? "–" + h.c.p1 : ""}</span></div><p>${esc(h.c.text)}</p><button type="button" class="more" aria-expanded="false">Show more</button></li>`).join("");
+  const b = node.querySelector(".tsrc");
+  b.hidden = !hits.length;
+  b.querySelector("b").textContent = hits.length;
+}
+async function ask(q, task) {
+  if (!q || !lib.length || busy) return;
+  const node = $("#tpl").content.firstElementChild.cloneNode(true);
+  node.querySelector(".you").textContent = (task === "rw" ? "Related work: " : "") + q;
+  $("#thread").append(node);
+  document.body.classList.add("chat");
+  node.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  const at = node.querySelector(".atext"), note = node.querySelector(".anote");
+  const { hits, papers, conf } = search(q, task === "rw" ? 8 : 5, task);
+  node._hits = hits;
+  pipe(node, "search", "done", papers.length ? "Searched only " + papers.map(p => byId(p).short).join(" + ") : "Searched all papers");
+  G.highlight(hits);
+  renderSources(node, hits);
+  const pass = conf >= TAU && hits.length > 0;
+  pipe(node, "check", pass ? "done" : "stop", `Evidence score ${conf.toFixed(2)}, needs ${TAU.toFixed(2)}`);
+  if (!pass) {
+    refuse(node, FALLBACK, "Your papers don't seem to cover this, so no answer was written.");
+    node.querySelector(".tsrc").hidden = true;
+    pipe(node, "write", "stop"); pipe(node, "verify", "stop");
+    return;
+  }
+  pipe(node, "write", "run");
+  at.textContent = "Writing…";
+  const s = await getSampler();
+  if (!s) return quoted(node, q, hits, task, "The most relevant sentences, quoted directly from your papers.");
+  const ex = `[${hits[0].P.pid}, ${hits[0].c.section}]`;
+  const ctx = hits.map((h, i) => `Excerpt ${i + 1} [${h.P.pid}, ${h.c.section}]\nPaper: ${h.P.title} (${h.P.short}${h.P.year ? ", " + h.P.year : ""}) | ${h.c.raw}\n${h.c.text}`).join("\n\n");
+  const prompt = SYSTEM.replace("{ex}", ex) + "\n\nContext excerpts:\n\n" + ctx + "\n\n" + TASKS[task].replace("{q}", q) + "\n" + REMINDER.replace("{ex}", ex);
+  setBusy(true);
+  ctrl = new AbortController();
+  let raw = "";
+  try {
+    const res = await s(prompt, { modelTier: "default", signal: ctrl.signal, onText: ({ text }) => { raw = text; at.className = "atext draft"; at.textContent = text; } });
+    raw = res.text || raw;
+  } catch (e) {
+    setBusy(false);
+    if (e?.name === "AbortError" || ctrl.signal.aborted) {
+      refuse(node, "Stopped.", "");
+      pipe(node, "write", "stop"); pipe(node, "verify", "stop");
+      return;
+    }
+    console.warn("[copilot] Claude call failed", e);
+    return quoted(node, q, hits, task, e?.code === "not_granted"
+      ? "Claude access wasn't allowed for this page, so these sentences are quoted from your papers."
+      : e?.code === "rate_limited"
+        ? "Claude is busy right now, so these sentences are quoted from your papers. Ask again in a minute for a written answer."
+        : "Claude couldn't answer this time, so these sentences are quoted from your papers.");
+  }
+  setBusy(false);
+  const fin = enforce(raw, hits);
+  if (fin.text === FALLBACK) {
+    refuse(node, FALLBACK, fin.reason === "model_refusal" ? "The sources were read, but none of them answers this." : "The draft had no citation to a found source, so it was withheld.");
+    pipe(node, "write", "stop", fin.reason); pipe(node, "verify", "stop");
+    return;
+  }
+  pipe(node, "write", "done");
+  showAnswer(node, fin.text, hits, fin.reason === "repaired" ? `${plural(fin.repaired, "sentence")} had no citation, so its supporting source was added.` : "");
+}
+function showAnswer(node, text, hits, why) {
+  const at = node.querySelector(".atext");
+  node._text = text;
+  node.querySelector(".tcopy").hidden = false;
+  at.className = "atext";
+  at.innerHTML = rich(text);
+  node.querySelector(".anote").textContent = why || "";
+  const rows = verify(text, hits), okN = rows.filter(r => r.ok).length;
+  node.querySelector(".chk tbody").innerHTML = rows.map(r => `<tr><td>${esc(r.claim)}</td><td>${r.cited.map(chip).join(" ")}</td><td class="n">${Math.round(r.lex * 100)}%${r.numsOk ? "" : " · number missing"}</td><td>${r.ok ? '<span class="ok">Supported</span>' : r.conflation ? '<span class="warn">Other paper?</span>' : '<span class="warn">Not matched</span>'}</td></tr>`).join("");
+  const cb = node.querySelector(".tchk");
+  cb.hidden = !rows.length;
+  cb.querySelector("b").textContent = `${okN}/${rows.length}`;
+  pipe(node, "verify", okN === rows.length ? "done" : "warn", `${okN} of ${plural(rows.length, "claim")} matched word-for-word; open Citation check to see which`);
+}
+/* Without Claude: answer with the most relevant whole sentences from the found passages, each cited. */
+function quoteAnswer(q, hits, task) {
+  const qs = content(q), multi = new Set(hits.map(h => h.P.pid)).size > 1;
+  const cands = [];
+  hits.forEach((h, hi) => splitSentences(h.c.text).forEach((raw, si) => {
+    const s = raw.replace(/\s*\[[^\[\]]{0,60}\]/g, "").replace(/\s+/g, " ").trim();
+    if (!/^["'(]?[A-Z0-9]/.test(s) || !/[.!]["')]?$/.test(s)) return;
+    if (/^(?:[A-H]|\d{1,2})(?:\.\d{1,2})+\s|^\d{1,2}\s+[A-Z]|\b(?:Table|Figure|Fig\.)\s*\d+\s*:/.test(s)) return;
+    const letters = s.replace(/[^A-Za-z]/g, ""), caps = s.replace(/[^A-Z]/g, "").length;
+    if (letters.length < 0.65 * s.replace(/\s/g, "").length || caps > 0.3 * letters.length) return;
+    const w = words(s);
+    if (w < 7 || w > 55) return;
+    const cs = content(s);
+    let ov = 0;
+    for (const t of qs) if (cs.has(t)) ov++;
+    if (ov) cands.push({ s, h, hi, si, score: ov / Math.sqrt(qs.size || 1) - hi * 0.06 - Math.max(0, w - 35) * 0.01 - (h.c.section === "Appendix" ? 0.2 : 0) });
+  }));
+  cands.sort((a, b) => b.score - a.score);
+  const n = task === "rw" ? 5 : multi ? 4 : 3, cap = multi ? 2 : 3, per = {}, seen = new Set(), out = [];
+  for (const c of cands) {
+    if (out.length >= n) break;
+    const k = c.s.slice(0, 50).toLowerCase();
+    if (seen.has(k) || (per[c.h.P.pid] || 0) >= cap) continue;
+    seen.add(k);
+    per[c.h.P.pid] = (per[c.h.P.pid] || 0) + 1;
+    out.push(c);
+  }
+  out.sort((a, b) => a.hi - b.hi || a.si - b.si);
+  return out.map(c => c.s.replace(/([.!?])(["')]?)$/, ` [${c.h.P.pid}, ${c.h.c.section}]$1$2`)).join(" ");
+}
+function quoted(node, q, hits, task, why) {
+  const text = quoteAnswer(q, hits, task);
+  if (!text) {
+    refuse(node, FALLBACK, "No single sentence in the sources answers this directly. Open Sources to read them.");
+    pipe(node, "write", "stop"); pipe(node, "verify", "stop");
+    return;
+  }
+  const w = node.querySelector('.pipe [data-s="write"]');
+  w.textContent = "Quote";
+  pipe(node, "write", "done", "Quoted from the sources");
+  showAnswer(node, text, hits, why);
+}
+
+/* ---------------- events ---------------- */
+const qEl = $("#q");
+const grow = () => { qEl.style.height = "auto"; qEl.style.height = Math.min(160, qEl.scrollHeight) + "px"; };
+qEl.addEventListener("input", grow);
+qEl.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#askf").requestSubmit(); } });
+$("#askf").addEventListener("submit", e => {
+  e.preventDefault();
+  if (busy) { ctrl?.abort(); return; }
+  const q = qEl.value.trim();
+  if (!q || !lib.length) return;
+  qEl.value = "";
+  grow();
+  ask(q, mode());
+});
+$("#mode").addEventListener("click", () => {
+  const b = $("#mode");
+  b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+  renderPapers(false);
+  qEl.focus();
+});
+$("#sugg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b && !busy) ask(b.dataset.q, mode());
+});
+const thread = $("#thread");
+let shown = null;
+thread.addEventListener("mouseover", e => {
+  const t = e.target.closest(".turn");
+  if (t && t !== shown && t._hits) { shown = t; G.highlight(t._hits); }
+});
+thread.addEventListener("click", async e => {
+  const turn = e.target.closest(".turn");
+  if (!turn) return;
+  const toggle = (btn, panel) => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", open); };
+  const c = e.target.closest(".cite");
+  if (c) {
+    const ev = turn.querySelector(".ev");
+    ev.hidden = false;
+    turn.querySelector(".tsrc").setAttribute("aria-expanded", "true");
+    turn.querySelectorAll(".cite.on,.evi.on").forEach(x => x.classList.remove("on"));
+    turn.querySelectorAll(`.cite[data-k="${CSS.escape(c.dataset.k)}"]`).forEach(x => x.classList.add("on"));
+    const evs = [...turn.querySelectorAll(`.evi[data-k="${CSS.escape(c.dataset.k)}"]`)];
+    evs.forEach(x => x.classList.add("on"));
+    G.focus(evs.map(x => x.dataset.c));
+    evs[0]?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    return;
+  }
+  if (e.target.closest(".tsrc")) return toggle(e.target.closest(".tsrc"), turn.querySelector(".ev"));
+  if (e.target.closest(".tchk")) return toggle(e.target.closest(".tchk"), turn.querySelector(".chk"));
+  const m = e.target.closest(".more");
+  if (m) { const li = m.closest(".evi"), open = li.classList.toggle("open"); m.textContent = open ? "Show less" : "Show more"; m.setAttribute("aria-expanded", open); return; }
+  const cp = e.target.closest(".tcopy");
+  if (cp) {
+    try { await navigator.clipboard.writeText(turn._text || turn.querySelector(".atext").textContent); cp.textContent = "Copied"; }
+    catch { cp.textContent = "Select the text to copy"; }
+    setTimeout(() => { cp.textContent = "Copy"; }, 1800);
+  }
+});
+
+renderPapers(true);
+DB.all().then(ps => { if (ps?.length) { lib = ps.sort((a, b) => a.added - b.added); rebuild(); renderPapers(true); } }).catch(() => {});
+setTimeout(() => pdfLib().catch(() => {}), 1200);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

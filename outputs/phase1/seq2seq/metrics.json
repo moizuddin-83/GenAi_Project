@@ -1,0 +1,25 @@
+{
+  "data": "SciTLDR-A (abstract -> TL;DR)",
+  "test_examples": 300,
+  "rougeL_model": 0.2086762879969757,
+  "rougeL_lead1_baseline": 0.22948676101463533,
+  "best_val_loss": 5.196257745944344,
+  "params": 7634176,
+  "config": {
+    "epochs": 30,
+    "d_model": 256,
+    "n_heads": 4,
+    "n_layers": 3,
+    "d_ff": 1024,
+    "src_max": 256,
+    "tgt_max": 48,
+    "vocab_size": 15000,
+    "batch_size": 32,
+    "lr": 0.0003,
+    "dropout": 0.2,
+    "label_smoothing": 0.0,
+    "eval_examples": 300,
+    "seed": 0,
+    "quick": false
+  }
+}
